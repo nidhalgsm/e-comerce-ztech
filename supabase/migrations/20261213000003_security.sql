@@ -184,14 +184,21 @@ values
    array['image/webp', 'image/jpeg', 'image/png', 'image/avif', 'image/svg+xml', 'video/mp4', 'video/webm'])
 on conflict (id) do nothing;
 
+drop policy if exists "fichiers : envoi par le gérant" on storage.objects;
 create policy "fichiers : envoi par le gérant" on storage.objects
   for insert with check (bucket_id in ('products', 'media') and public.is_manager());
+drop policy if exists "fichiers : modification par le gérant" on storage.objects;
 create policy "fichiers : modification par le gérant" on storage.objects
   for update using (bucket_id in ('products', 'media') and public.is_manager());
+drop policy if exists "fichiers : suppression par le gérant" on storage.objects;
 create policy "fichiers : suppression par le gérant" on storage.objects
   for delete using (bucket_id in ('products', 'media') and public.is_manager());
 
 -- ---------------------------------------------------------------------
 -- Temps réel : nouvelles commandes et nouveaux messages dans le back-office
 -- ---------------------------------------------------------------------
-alter publication supabase_realtime add table public.orders, public.messages;
+do $$
+begin
+  alter publication supabase_realtime add table public.orders, public.messages;
+exception when duplicate_object then null;
+end $$;

@@ -12,7 +12,14 @@
 1. https://supabase.com → **New project** → nom `ztech`, région européenne (la plus proche de la Tunisie).
 2. Noter le **mot de passe de la base** dans un endroit sûr.
 
-### 2. Exécuter les fichiers SQL (dans cet ordre)
+### 2. Exécuter le SQL
+
+**Méthode simple (recommandée) :** SQL Editor → New query → copier-coller **tout** `supabase/install_complet.sql` → **Run**.
+Puis, en développement seulement, `supabase/seed_demo.sql`.
+
+En cas d'erreur à mi-chemin : exécuter `supabase/reset.sql` (projet neuf uniquement, efface les tables Z.TECH), puis relancer `install_complet.sql`.
+
+**Méthode fichier par fichier (dans cet ordre) :**
 Supabase → **SQL Editor** → **New query** → copier-coller le fichier → **Run**.
 
 | Ordre | Fichier | Rôle |
