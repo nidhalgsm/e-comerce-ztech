@@ -30,6 +30,26 @@ app.use(
   rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false }),
 );
 
+// Page d’accueil de l’API : vérifier rapidement qu’elle tourne et voir les routes principales
+app.get(['/', '/api'], (_req, res) => {
+  res.json({
+    service: 'API Z.TECH',
+    status: 'en ligne',
+    routes: [
+      '/api/health',
+      '/api/home',
+      '/api/categories',
+      '/api/brands',
+      '/api/products?q=galaxi',
+      '/api/products/:slug',
+      '/api/filters?category=smartphones',
+      '/api/settings',
+      '/api/governorates',
+      '/api/faq',
+    ],
+  });
+});
+
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'ztech-api', time: new Date().toISOString() });
 });
