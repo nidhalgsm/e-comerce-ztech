@@ -1,0 +1,26 @@
+# Dépendances
+node_modules/
+.pnpm-store/
+
+# Builds
+.next/
+dist/
+build/
+out/
+coverage/
+
+# Variables d'environnement (JAMAIS sur GitHub)
+.env
+.env.*
+!.env.example
+
+# Supabase local
+supabase/.temp/
+supabase/.branches/
+
+# Système / éditeur
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+*.log
