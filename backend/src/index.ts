@@ -1,0 +1,47 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import { rateLimit } from 'express-rate-limit';
+import { env } from './config/env.js';
+import { errorHandler, notFound } from './lib/http.js';
+import { catalog } from './routes/catalog.js';
+import { shop } from './routes/shop.js';
+import { content } from './routes/content.js';
+import { account } from './routes/account.js';
+
+const app = express();
+
+app.set('trust proxy', 1); // Render est derrière un proxy (IP réelle pour la limitation)
+app.disable('x-powered-by');
+app.use(helmet());
+app.use(
+  cors({
+    origin(origin, cb) {
+      // Pas d’origine = appel serveur à serveur (Next.js côté serveur, outils) : autorisé.
+      if (!origin || env.frontendUrls.includes(origin)) return cb(null, true);
+      cb(null, false);
+    },
+    credentials: true,
+  }),
+);
+app.use(express.json({ limit: '100kb' }));
+app.use(
+  '/api',
+  rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false }),
+);
+
+app.get('/api/health', (_req, res) => {
+  res.json({ ok: true, service: 'ztech-api', time: new Date().toISOString() });
+});
+
+app.use('/api', catalog);
+app.use('/api', shop);
+app.use('/api', content);
+app.use('/api/me', account);
+
+app.use(notFound);
+app.use(errorHandler);
+
+app.listen(env.PORT, () => {
+  console.info(`✅ API Z.TECH sur http://localhost:${env.PORT}/api (${env.NODE_ENV})`);
+});
