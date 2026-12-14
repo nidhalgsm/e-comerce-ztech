@@ -27,6 +27,7 @@ Supabase → **SQL Editor** → **New query** → copier-coller le fichier → *
 | 1 | `supabase/migrations/20261213000001_schema.sql` | Tables |
 | 2 | `supabase/migrations/20261213000002_functions.sql` | Fonctions (commande, stock, recherche…) |
 | 3 | `supabase/migrations/20261213000003_security.sql` | Sécurité (RLS), stockage des fichiers, temps réel |
+| 3 bis | `supabase/migrations/20261214000004_grants.sql` | Droits d'accès des rôles (évite « permission denied ») |
 | 4 | `supabase/seed.sql` | Gouvernorats, paramètres, catégories, marques, pages, FAQ |
 | 5 | `supabase/seed_demo.sql` | **Développement uniquement** : 4 produits de démo (prix fictifs) |
 
