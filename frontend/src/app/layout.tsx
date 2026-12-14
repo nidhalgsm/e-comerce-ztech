@@ -6,6 +6,7 @@ import { getCategories, getSettings } from '@/lib/api';
 import { Header } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
 import { ContactBubble } from '@/components/layout/contact-bubble';
+import { AuthProvider } from '@/components/auth/auth-provider';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 
@@ -34,12 +35,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         >
           Aller au contenu
         </a>
-        <Header categories={categories} settings={settings} />
-        <main id="contenu" className="flex-1">
-          {children}
-        </main>
-        <Footer settings={settings} />
-        <ContactBubble settings={settings} />
+        <AuthProvider>
+          <Header categories={categories} settings={settings} />
+          <main id="contenu" className="flex-1">
+            {children}
+          </main>
+          <Footer settings={settings} />
+          <ContactBubble settings={settings} />
+        </AuthProvider>
       </body>
     </html>
   );

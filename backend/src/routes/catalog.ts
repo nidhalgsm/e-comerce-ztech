@@ -153,6 +153,46 @@ catalog.get('/suggest', async (req, res) => {
   res.json(data.map(fromSearchRow));
 });
 
+/** Plusieurs produits par identifiant (favoris, comparateur). */
+catalog.get('/products/by-ids', async (req, res) => {
+  const { ids } = parse(z.object({ ids: csvList.pipe(z.array(z.uuid()).max(200).optional()) }), req.query);
+  if (!ids?.length) {
+    res.json([]);
+    return;
+  }
+  const { data, error } = await db
+    .from('products')
+    .select(
+      `${CARD_SELECT}, specs, has_5g, warranty, variants:product_variants(storage_gb, ram_gb, color_name, color_hex, is_active)`,
+    )
+    .in('id', ids)
+    .neq('status', 'hidden');
+  if (error) fromDb(error);
+  const byId = new Map(data.map((r) => [r.id as string, r]));
+  res.json(
+    ids
+      .map((id) => byId.get(id))
+      .filter(Boolean)
+      .map((r) => {
+        const active = (r!.variants ?? []).filter((v: { is_active: boolean }) => v.is_active);
+        const uniq = <T>(a: T[]) => [...new Set(a.filter((x) => x !== null && x !== undefined))];
+        return {
+          ...fromTableRow(r as never),
+          specs: r!.specs ?? {},
+          has5g: r!.has_5g,
+          warranty: r!.warranty,
+          storages: uniq(active.map((v: { storage_gb: number | null }) => v.storage_gb)).sort(
+            (a, b) => Number(a) - Number(b),
+          ),
+          rams: uniq(active.map((v: { ram_gb: number | null }) => v.ram_gb)).sort(
+            (a, b) => Number(a) - Number(b),
+          ),
+          colors: uniq(active.map((v: { color_name: string | null }) => v.color_name)),
+        };
+      }),
+  );
+});
+
 /** Fiche produit : photos, variantes (prix + stock), caractéristiques, produits similaires. */
 catalog.get('/products/:slug', async (req, res) => {
   const { data: p, error } = await db

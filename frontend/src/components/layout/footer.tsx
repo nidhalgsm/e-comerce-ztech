@@ -117,7 +117,7 @@ export function Footer({ settings }: { settings: Settings | null }) {
                   </Link>
                 </li>
                 <li>
-                  <Link href="/compte/commandes" className="hover:text-brand-dark">
+                  <Link href="/compte?onglet=commandes" className="hover:text-brand-dark">
                     Mes commandes
                   </Link>
                 </li>
