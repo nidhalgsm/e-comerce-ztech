@@ -1,9 +1,9 @@
 -- =====================================================================
--- Z.TECH — INSTALLATION COMPLÈTE (migrations 1 + 2 + 3 + 4 + seed)
+-- Z.TECH — INSTALLATION COMPLÈTE (migrations 1 à 5 + seed)
 -- Un seul fichier à copier-coller dans Supabase > SQL Editor > Run
 -- =====================================================================
 
--- >>> migrations/20261213000001_schema.sql
+-- >>> supabase/migrations/20261213000001_schema.sql
 -- =====================================================================
 -- Z.TECH — Migration 1 : extensions, types et tables
 -- À exécuter en premier (Supabase > SQL Editor, ou `supabase db push`)
@@ -376,7 +376,7 @@ create trigger pages_updated_at before update on public.pages
 create trigger settings_updated_at before update on public.settings
   for each row execute function public.set_updated_at();
 
--- >>> migrations/20261213000002_functions.sql
+-- >>> supabase/migrations/20261213000002_functions.sql
 -- =====================================================================
 -- Z.TECH — Migration 2 : fonctions et triggers
 -- =====================================================================
@@ -406,6 +406,7 @@ create or replace function public.is_service_role()
 returns boolean
 language sql stable as $$
   select coalesce(auth.jwt() ->> 'role', '') = 'service_role'
+      or coalesce(current_setting('role', true), '') = 'service_role'
 $$;
 
 -- ---------------------------------------------------------------------
@@ -966,7 +967,7 @@ language sql stable security definer set search_path = public as $$
   )
 $$;
 
--- >>> migrations/20261213000003_security.sql
+-- >>> supabase/migrations/20261213000003_security.sql
 -- =====================================================================
 -- Z.TECH — Migration 3 : sécurité (RLS), droits, stockage, temps réel
 -- =====================================================================
@@ -1172,7 +1173,7 @@ begin
 exception when duplicate_object then null;
 end $$;
 
--- >>> migrations/20261214000004_grants.sql
+-- >>> supabase/migrations/20261214000004_grants.sql
 -- =====================================================================
 -- Z.TECH — Migration 4 : droits d'accès des rôles Supabase
 -- Les nouveaux projets Supabase ne donnent plus automatiquement les droits
@@ -1204,7 +1205,20 @@ grant execute on function public.my_role(), public.is_staff(), public.is_manager
   public.setting(text) to anon, authenticated, service_role;
 grant execute on function public.refresh_product_aggregates(uuid) to service_role, authenticated;
 
--- >>> seed.sql
+-- >>> supabase/migrations/20261214000005_service_role_check.sql
+-- =====================================================================
+-- Z.TECH — Migration 5 : reconnaître le backend (clé secrète) dans les fonctions
+-- Les nouvelles clés secrètes Supabase (sb_secret_…) ne portent pas toujours
+-- le rôle dans le jeton : on lit aussi le rôle actif de la connexion.
+-- =====================================================================
+create or replace function public.is_service_role()
+returns boolean
+language sql stable as $$
+  select coalesce(auth.jwt() ->> 'role', '') = 'service_role'
+      or coalesce(current_setting('role', true), '') = 'service_role'
+$$;
+
+-- >>> supabase/seed.sql
 -- =====================================================================
 -- Z.TECH — Données de départ (à exécuter après les 3 migrations)
 -- Gouvernorats, paramètres, catégories, marques, pages, FAQ.

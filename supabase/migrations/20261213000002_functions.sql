@@ -27,6 +27,7 @@ create or replace function public.is_service_role()
 returns boolean
 language sql stable as $$
   select coalesce(auth.jwt() ->> 'role', '') = 'service_role'
+      or coalesce(current_setting('role', true), '') = 'service_role'
 $$;
 
 -- ---------------------------------------------------------------------

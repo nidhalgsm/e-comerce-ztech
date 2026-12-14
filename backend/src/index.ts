@@ -8,6 +8,7 @@ import { catalog } from './routes/catalog.js';
 import { shop } from './routes/shop.js';
 import { content } from './routes/content.js';
 import { account } from './routes/account.js';
+import { admin } from './routes/admin.js';
 
 const app = express();
 
@@ -58,6 +59,7 @@ app.use('/api', catalog);
 app.use('/api', shop);
 app.use('/api', content);
 app.use('/api/me', account);
+app.use('/api/admin', admin);
 
 app.use(notFound);
 app.use(errorHandler);

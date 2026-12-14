@@ -41,7 +41,20 @@ pnpm dev                    # http://localhost:4000/api/health
 | GET | `/api/me/orders[/:number]` | Mes commandes |
 | GET/POST/DELETE | `/api/me/favorites[/:productId]` | Favoris |
 
-Les routes du back-office (`/api/admin/...`) arrivent à l'étape suivante.
+## Back-office — `/api/admin/...` (jeton d'un compte employé ou gérant)
+
+| Accès | Routes |
+|---|---|
+| Employé + gérant | `GET /admin/dashboard` · `GET /admin/orders?status=&q=&from=&to=&page=` · `GET /admin/orders/:id` · `PATCH /admin/orders/:id/status` · `PATCH /admin/orders/:id` (note interne) · `GET /admin/orders/:id/whatsapp` · `GET /admin/orders/:id/print` · `GET/PATCH /admin/messages` · `GET /admin/customers` |
+| Gérant | Produits : `GET/POST /admin/products` · `GET/PATCH/DELETE /admin/products/:id` |
+| Gérant | Variantes et stock : `POST /admin/products/:id/variants` · `PATCH/DELETE /admin/variants/:id` · `POST /admin/variants/:id/stock` · `GET /admin/stock/movements` |
+| Gérant | Photos et fichiers : `POST /admin/products/:id/images` · `PUT /admin/products/:id/images/order` · `DELETE /admin/images/:id` · `POST /admin/uploads/sign` · `DELETE /admin/uploads` |
+| Gérant | `GET/POST/PATCH/DELETE` : `/admin/categories` · `/admin/brands` · `/admin/slides` (6 actives max, `PUT /admin/slides-order`) · `/admin/banners` · `/admin/faq` · `/admin/promo-codes` |
+| Gérant | `GET /admin/pages` · `PUT /admin/pages/:slug` · `GET /admin/settings` · `PUT /admin/settings/:key` · `GET/PATCH /admin/governorates` · `GET/POST/PATCH /admin/team` |
+
+Envoi d'images / vidéos : `POST /admin/uploads/sign` renvoie une URL signée ; le navigateur envoie le fichier directement à Supabase Storage (les vidéos ne passent pas par Render), puis enregistre `publicUrl` (photo produit, slide, bannière…).
+
+Test rapide : `powershell -ExecutionPolicy Bypass -File .\tester-admin.ps1` (depuis le dossier `ztech`).
 
 ## Mise en ligne sur Render
 1. Render → **New → Web Service** → choisir le dépôt GitHub `ztech`.

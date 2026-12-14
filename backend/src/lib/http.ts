@@ -15,6 +15,11 @@ export class HttpError extends Error {
  *  sont des messages lisibles destinés au client (stock insuffisant, code promo invalide…). */
 export function fromDb(error: { code?: string; message: string } | null): never {
   if (error?.code === 'P0001') throw new HttpError(400, error.message);
+  if (error?.code === '23505')
+    throw new HttpError(409, 'Cette valeur existe déjà (nom, slug, code ou référence)');
+  if (error?.code === '23503')
+    throw new HttpError(409, 'Élément lié introuvable, ou encore utilisé ailleurs');
+  if (error?.code === '23514' || error?.code === '22P02') throw new HttpError(400, 'Valeur invalide');
   console.error('Erreur base de données :', error);
   throw new HttpError(500, 'Erreur du serveur, réessayez dans un instant');
 }
