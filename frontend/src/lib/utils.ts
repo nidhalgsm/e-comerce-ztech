@@ -7,7 +7,7 @@ export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
 export function formatDT(value: number | string | null | undefined) {
   if (value === null || value === undefined || value === '') return '—';
   const [int, dec] = Math.abs(Number(value)).toFixed(3).split('.');
-  const grouped = int!.replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
+  const grouped = int!.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
   return `${Number(value) < 0 ? '−' : ''}${grouped},${dec} DT`;
 }
 
