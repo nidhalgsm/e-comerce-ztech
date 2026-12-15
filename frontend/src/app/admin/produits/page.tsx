@@ -3,7 +3,7 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Plus, Search } from 'lucide-react';
+import { FileSpreadsheet, Plus, Search } from 'lucide-react';
 import { cn, formatDT } from '@/lib/utils';
 import { useAdminData, type Paged } from '@/components/admin/use-admin';
 import { PRODUCT_STATUS, categoryOptions, useCatalogLists } from '@/components/admin/catalog-data';
@@ -60,6 +60,9 @@ function Products() {
         title="Produits"
         subtitle="Chaque produit a une ou plusieurs variantes (couleur, stockage…) avec leur prix et leur stock."
       >
+        <Link href="/admin/produits/import" className={buttonVariants({ size: 'sm', variant: 'outline' })}>
+          <FileSpreadsheet className="size-4" /> Importer depuis Excel
+        </Link>
         <Link href="/admin/produits/nouveau" className={buttonVariants({ size: 'sm' })}>
           <Plus className="size-4" /> Nouveau produit
         </Link>

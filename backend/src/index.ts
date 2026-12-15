@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { env } from './config/env.js';
+import { db } from './lib/supabase.js';
 import { errorHandler, notFound } from './lib/http.js';
 import { catalog } from './routes/catalog.js';
 import { shop } from './routes/shop.js';
@@ -53,8 +54,20 @@ app.get(['/', '/api'], (_req, res) => {
   });
 });
 
-app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, service: 'ztech-api', time: new Date().toISOString() });
+/**
+ * Santé du service. Une petite lecture en base à chaque appel : le ping UptimeRobot (toutes les 5 min)
+ * garde ainsi l’API éveillée ET le projet Supabase actif (un projet gratuit est mis en pause après 7 jours sans activité).
+ */
+app.get('/api/health', async (_req, res) => {
+  const { error } = await db.from('settings').select('key').limit(1);
+  res
+    .status(error ? 503 : 200)
+    .json({
+      ok: !error,
+      db: error ? 'indisponible' : 'ok',
+      service: 'ztech-api',
+      time: new Date().toISOString(),
+    });
 });
 
 app.use('/api', catalog);
