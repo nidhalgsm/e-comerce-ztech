@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Loader2, Plus, Trash2 } fr
 import { cn, formatDT } from '@/lib/utils';
 import { errorText, useAdmin } from './use-admin';
 import { PRODUCT_STATUS, categoryOptions, useCatalogLists } from './catalog-data';
-import { useUpload } from './upload';
+import { IMAGE_ACCEPT, LinkImport, useUpload } from './upload';
 import { Card, Drawer, Label, TextArea, TextInput, Toggle, inputClass, toNumber } from './ui';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/field';
@@ -155,21 +155,23 @@ export function ProductEditor({ product }: { product?: Product }) {
     );
 
   // ---------- Photos ----------
+  /** Ajoute une image déjà stockée (envoyée ou importée) à la liste du produit. */
+  const addImageUrl = async (url: string) => {
+    if (isNew) return setImages((im) => [...im, { url }]);
+    const img = await call<{ id: string; url: string }>(`/products/${product.id}/images`, {
+      method: 'POST',
+      body: { url, alt: info.name },
+    });
+    setImages((im) => [...im, img]);
+  };
+
   const addFiles = async (files: FileList | null) => {
     if (!files?.length) return;
     const list = [...files];
     setUploading((n) => n + list.length);
     for (const file of list) {
       try {
-        const url = await upload(file, 'product');
-        if (isNew) setImages((im) => [...im, { url }]);
-        else {
-          const img = await call<{ id: string; url: string }>(`/products/${product.id}/images`, {
-            method: 'POST',
-            body: { url, alt: info.name },
-          });
-          setImages((im) => [...im, img]);
-        }
+        await addImageUrl(await upload(file, 'product'));
       } catch (e) {
         toast(e instanceof Error && !('status' in e) ? e.message : errorText(e), 'error');
       } finally {
@@ -430,13 +432,17 @@ export function ProductEditor({ product }: { product?: Product }) {
               ref={fileInput}
               type="file"
               multiple
-              accept="image/webp,image/jpeg,image/png,image/avif"
+              accept={IMAGE_ACCEPT}
               className="sr-only"
               aria-label="Ajouter des photos"
               onChange={(e) => addFiles(e.target.files)}
             />
+            <div className="mt-4">
+              <LinkImport id="p-img-link" purpose="product" multiple onImported={addImageUrl} />
+            </div>
             <p className="text-muted mt-3 text-[13px]">
-              WebP, JPEG, PNG ou AVIF, 5 Mo maximum. Fond blanc ou transparent conseillé.
+              Les photos sont compressées automatiquement (WebP, 1200 px maximum) : une photo de 5 Mo devient
+              environ 150 Ko. Fond blanc ou transparent conseillé.
             </p>
           </Card>
 

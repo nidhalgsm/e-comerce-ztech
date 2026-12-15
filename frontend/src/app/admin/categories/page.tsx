@@ -268,7 +268,7 @@ export default function CategoriesPage() {
               label="Bannière de la page"
               hint="Image ou vidéo large (facultatif)"
               purpose="category"
-              accept="image/webp,image/jpeg,image/png,image/avif"
+
               value={form.banner_url}
               onChange={(u) => set('banner_url', u)}
               aspect="aspect-[4/1]"

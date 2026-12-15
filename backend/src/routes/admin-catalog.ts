@@ -1,8 +1,9 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { z } from 'zod';
 import { db } from '../lib/supabase.js';
 import { HttpError, fromDb, parse } from '../lib/http.js';
 import { crud, pagination, range, slugify } from '../lib/admin.js';
+import { downloadImage, optimizeImage, storeImage } from '../lib/images.js';
 
 /** Catalogue (gérant) : produits, variantes, photos, stock, fichiers, catégories, marques. */
 export const adminCatalog = Router();
@@ -355,6 +356,54 @@ adminCatalog.post('/uploads/sign', async (req, res) => {
   if (error) throw new HttpError(500, `Stockage indisponible : ${error.message}`);
   const { data: pub } = db.storage.from(bucket).getPublicUrl(path);
   res.json({ bucket, path, token: data.token, signedUrl: data.signedUrl, publicUrl: pub.publicUrl });
+});
+
+const purposeSchema = z.enum(['product', 'slide', 'banner', 'category', 'brand']);
+
+/**
+ * Envoi d’une image depuis l’ordinateur : le fichier brut arrive dans le corps de la requête,
+ * il est compressé (WebP, taille adaptée à l’usage) avant d’être stocké.
+ * Les vidéos du slider continuent de passer par /uploads/sign (pas de recompression vidéo).
+ */
+adminCatalog.post(
+  '/media/upload',
+  express.raw({ type: ['image/*', 'application/octet-stream'], limit: '15mb' }),
+  async (req, res) => {
+    const purpose = parse(purposeSchema, req.query.purpose);
+    const name = typeof req.query.name === 'string' ? req.query.name.slice(0, 120) : 'image';
+    if (!Buffer.isBuffer(req.body) || !req.body.length) throw new HttpError(400, 'Aucune image reçue');
+    const img = await optimizeImage(req.body, purpose);
+    const url = await storeImage(img.buffer, purpose, name);
+    res
+      .status(201)
+      .json({
+        url,
+        width: img.width,
+        height: img.height,
+        bytes: img.buffer.length,
+        originalBytes: img.originalBytes,
+      });
+  },
+);
+
+/** Import d’une image depuis un lien web (Google Images, site d’un fournisseur…) : téléchargée, compressée, stockée chez nous. */
+adminCatalog.post('/media/import', async (req, res) => {
+  const b = parse(
+    z.object({ url: z.string().trim().min(8).max(20_000_000), purpose: purposeSchema }),
+    req.body,
+  );
+  const src = await downloadImage(b.url);
+  const img = await optimizeImage(src.buffer, b.purpose);
+  const url = await storeImage(img.buffer, b.purpose, src.name);
+  res
+    .status(201)
+    .json({
+      url,
+      width: img.width,
+      height: img.height,
+      bytes: img.buffer.length,
+      originalBytes: img.originalBytes,
+    });
 });
 
 /** Supprime un fichier du stockage à partir de son URL publique (sans erreur s’il n’existe plus). */

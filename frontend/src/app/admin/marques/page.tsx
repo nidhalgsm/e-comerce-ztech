@@ -150,7 +150,7 @@ export default function BrandsPage() {
               label="Logo"
               hint="SVG, PNG ou WebP sur fond transparent"
               purpose="brand"
-              accept="image/svg+xml,image/png,image/webp"
+
               value={form.logo_url}
               onChange={(u) => set('logo_url', u)}
               aspect="aspect-[3/1]"

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ArrowDown, ArrowUp, Pencil, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { errorText, useAdmin, useAdminData } from '@/components/admin/use-admin';
-import { MediaInput, isVideo } from '@/components/admin/upload';
+import { IMAGE_ACCEPT, MediaInput, isVideo } from '@/components/admin/upload';
 import {
   Badge,
   Card,
@@ -53,7 +53,7 @@ type SlideForm = Omit<Slide, 'id' | 'position' | 'media_url'> & {
 };
 type BannerForm = Omit<Banner, 'id' | 'image_url'> & { id?: string; image_url: string | null };
 
-const MEDIA_ACCEPT = 'image/webp,image/jpeg,image/png,image/avif,video/mp4,video/webm';
+const MEDIA_ACCEPT = `${IMAGE_ACCEPT},video/mp4,video/webm`;
 const SLOTS: Record<string, string> = { home_1: 'Accueil — bannière 1', home_2: 'Accueil — bannière 2' };
 
 function Preview({ url, className }: { url: string; className?: string }) {
@@ -341,7 +341,7 @@ export default function SliderPage() {
             <MediaInput
               id="s-media"
               label="Photo ou vidéo (ordinateur)"
-              hint="Format large conseillé : 1920 × 720. Vidéo MP4/WebM, 25 Mo max., sans son."
+              hint="Format large conseillé : 1920 × 720 (photos compressées automatiquement). Vidéo MP4/WebM, 25 Mo max., sans son."
               purpose="slide"
               accept={MEDIA_ACCEPT}
               value={slide.media_url}

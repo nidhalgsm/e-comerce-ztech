@@ -25,6 +25,8 @@ app.use(
     credentials: true,
   }),
 );
+// Import d’image : un lien « data:image/… » copié depuis Google peut peser plusieurs Mo
+app.use('/api/admin/media/import', express.json({ limit: '20mb' }));
 app.use(express.json({ limit: '100kb' }));
 app.use(
   '/api',
