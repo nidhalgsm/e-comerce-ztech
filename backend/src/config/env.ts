@@ -17,10 +17,18 @@ if (!parsed.success) {
   process.exit(1);
 }
 
+const frontendUrls = parsed.data.FRONTEND_URLS.split(',')
+  .map((u) => u.trim().replace(/\/$/, ''))
+  .filter(Boolean);
+
+/** « https://ztech-*.vercel.app » autorise aussi les adresses de prévisualisation de Vercel. */
+const patterns = frontendUrls
+  .filter((u) => u.includes('*'))
+  .map((u) => new RegExp(`^${u.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[a-z0-9-]+')}$`, 'i'));
+
 export const env = {
   ...parsed.data,
-  frontendUrls: parsed.data.FRONTEND_URLS.split(',')
-    .map((u) => u.trim().replace(/\/$/, ''))
-    .filter(Boolean),
+  frontendUrls,
+  isAllowedOrigin: (origin: string) => frontendUrls.includes(origin) || patterns.some((r) => r.test(origin)),
   isProd: parsed.data.NODE_ENV === 'production',
 };

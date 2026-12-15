@@ -2,7 +2,7 @@
 
 | Dossier | Contenu | Hébergement |
 |---|---|---|
-| `frontend/` | Site + back-office (Next.js, TypeScript, Tailwind, shadcn/ui) | Netlify |
+| `frontend/` | Site + back-office (Next.js, TypeScript, Tailwind, shadcn/ui) | Vercel |
 | `backend/` | API (Node.js, TypeScript) | Render |
 | `supabase/` | Base de données : migrations SQL, sécurité, données de départ | Supabase |
 

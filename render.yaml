@@ -1,12 +1,14 @@
-# Blueprint Render (facultatif) : Render > New > Blueprint > choisir le dépôt
+# Blueprint Render : Render > New > Blueprint > choisir le dépôt GitHub
+# Plan gratuit : le service s’endort après 15 min sans visite (1re requête ~50 s).
 services:
   - type: web
     name: ztech-api
     runtime: node
     rootDir: backend
-    plan: starter
+    plan: free
     region: frankfurt
-    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm build
+    # --prod=false : TypeScript (devDependency) est nécessaire pour compiler même avec NODE_ENV=production
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm build
     startCommand: pnpm start
     healthCheckPath: /api/health
     envVars:

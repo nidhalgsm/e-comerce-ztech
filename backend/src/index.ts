@@ -19,7 +19,7 @@ app.use(
   cors({
     origin(origin, cb) {
       // Pas d’origine = appel serveur à serveur (Next.js côté serveur, outils) : autorisé.
-      if (!origin || env.frontendUrls.includes(origin)) return cb(null, true);
+      if (!origin || env.isAllowedOrigin(origin)) return cb(null, true);
       cb(null, false);
     },
     credentials: true,

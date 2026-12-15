@@ -1,6 +1,6 @@
 # Backend Z.TECH — API (Express 5 + TypeScript + Supabase)
 
-Hébergé sur **Render**. Le frontend (Netlify) appelle cette API ; l'API parle à Supabase avec la clé `service_role` (jamais exposée au navigateur).
+Hébergé sur **Render**. Le frontend (Vercel) appelle cette API ; l'API parle à Supabase avec la clé `service_role` (jamais exposée au navigateur).
 
 ## Lancer en local
 ```powershell
@@ -59,9 +59,9 @@ Test rapide : `powershell -ExecutionPolicy Bypass -File .\tester-admin.ps1` (dep
 ## Mise en ligne sur Render
 1. Render → **New → Web Service** → choisir le dépôt GitHub `ztech`.
 2. **Root Directory** : `backend` · **Runtime** : Node · **Region** : Frankfurt.
-3. **Build Command** : `corepack enable && pnpm install --frozen-lockfile && pnpm build`
+3. **Build Command** : `corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm build`
 4. **Start Command** : `pnpm start`
 5. **Health Check Path** : `/api/health`
-6. **Environment** : `NODE_ENV=production`, `NODE_VERSION=22`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `FRONTEND_URLS` (adresse Netlify), `RESEND_API_KEY`, `MAIL_FROM`, `SHOP_NOTIFY_EMAIL`.
+6. **Environment** : `NODE_ENV=production`, `NODE_VERSION=22`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `FRONTEND_URLS` (adresses Vercel, ex. `https://ztech.vercel.app,https://ztech-*.vercel.app`), `RESEND_API_KEY`, `MAIL_FROM`, `SHOP_NOTIFY_EMAIL`.
 
 (Ou : Render → New → **Blueprint** avec le fichier `render.yaml`.)

@@ -1,6 +1,6 @@
 # Frontend Z.TECH — site (Next.js 16 + Tailwind CSS 4)
 
-Hébergé sur **Netlify**. Les données viennent de l'API (backend sur Render).
+Hébergé sur **Vercel**. Les données viennent de l'API (backend sur Render).
 
 ## Lancer en local
 Le backend doit tourner (`pnpm dev` dans `backend`, port 4000).
@@ -24,6 +24,7 @@ Communs : en-tête (recherche avec suggestions, menu « Toutes les catégories �
 
 Étape 3b : panier, commande, suivi, compte, favoris, comparateur, marques, aide, pages d'information.
 
-## Netlify
-Le fichier `netlify.toml` (à la racine du dépôt) contient la configuration : dossier `frontend`, Node 22, build `pnpm build`.
-Variables d'environnement à ajouter dans Netlify : voir `CONFIGURATION.md`.
+## Vercel
+Vercel > Add New > Project > importer le dépôt GitHub, puis **Root Directory = `frontend`** (Next.js et pnpm sont détectés).
+Variables d'environnement : `NEXT_PUBLIC_API_URL` (adresse Render + `/api`), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (clé *publishable*), `NEXT_PUBLIC_SITE_URL` (adresse Vercel).
+Elles sont lues au build : après un changement, relancer un déploiement (Deployments > Redeploy).
