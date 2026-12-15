@@ -13,16 +13,18 @@ const STORAGE_PREFIX = /\/storage\/v1\/object\/public\/(products|media)\//;
 
 async function loadRefs() {
   const [{ data: cats, error: e1 }, { data: brands, error: e2 }] = await Promise.all([
-    db.from('categories').select('id, name, slug, parent:categories!parent_id(name)').order('position'),
+    db.from('categories').select('id, name, slug, parent_id').order('position'),
     db.from('brands').select('id, name, slug').order('position'),
   ]);
   if (e1) fromDb(e1);
   if (e2) fromDb(e2);
+  // Nom du parent calculé ici : la jointure Supabase sur la même table ne le renvoie pas de façon fiable.
+  const nameById = new Map((cats ?? []).map((c) => [c.id as string, c.name as string]));
   const categories: CategoryRef[] = (cats ?? []).map((c) => ({
     id: c.id,
     name: c.name,
     slug: c.slug,
-    parent_name: (c.parent as unknown as { name: string } | null)?.name ?? null,
+    parent_name: c.parent_id ? (nameById.get(c.parent_id) ?? null) : null,
   }));
   return { categories, brands: (brands ?? []) as BrandRef[] };
 }

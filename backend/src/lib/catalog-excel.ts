@@ -403,7 +403,9 @@ export async function parseCatalog(buffer: Buffer, categories: CategoryRef[]) {
       return;
     }
     const catRaw = get('category');
-    const categoryId = byCategory.get(norm(catRaw)) ?? byCategory.get(slugify(catRaw));
+    const leaf = catRaw.split(/[›>/]/).pop() ?? catRaw;
+    const categoryId =
+      byCategory.get(norm(catRaw)) ?? byCategory.get(slugify(catRaw)) ?? byCategory.get(norm(leaf)) ?? byCategory.get(slugify(leaf));
     if (!catRaw) return void errors.push({ row: r, message: 'Catégorie manquante' });
     if (!categoryId)
       return void errors.push({
