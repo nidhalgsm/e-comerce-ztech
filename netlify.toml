@@ -1,8 +1,0 @@
-# Netlify : site Next.js (dossier frontend du dépôt)
-[build]
-  base = "frontend"
-  command = "corepack enable && pnpm install --frozen-lockfile && pnpm build"
-  publish = ".next"
-
-[build.environment]
-  NODE_VERSION = "22"
