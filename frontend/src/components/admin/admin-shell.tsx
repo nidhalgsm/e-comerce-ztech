@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
+  BellRing,
   Boxes,
   ClipboardList,
   ExternalLink,
@@ -17,6 +18,7 @@ import {
   Menu,
   Package,
   Settings,
+  Star,
   Tag,
   Ticket,
   Truck,
@@ -25,6 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { supabase } from '@/lib/supabase';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/components/auth/auth-provider';
 import { Button } from '@/components/ui/button';
@@ -34,7 +37,7 @@ type Item = {
   href: string;
   label: string;
   icon: typeof Gauge;
-  badge?: 'orders' | 'messages';
+  badge?: 'orders' | 'messages' | 'reviews' | 'alerts';
   manager?: boolean;
 };
 const NAV: { title: string; items: Item[] }[] = [
@@ -45,6 +48,8 @@ const NAV: { title: string; items: Item[] }[] = [
       { href: '/admin/commandes', label: 'Commandes', icon: ClipboardList, badge: 'orders' },
       { href: '/admin/messages', label: 'Messages', icon: Mail, badge: 'messages' },
       { href: '/admin/clients', label: 'Clients', icon: Users },
+      { href: '/admin/avis', label: 'Avis clients', icon: Star, badge: 'reviews' },
+      { href: '/admin/alertes', label: 'Alertes de stock', icon: BellRing, badge: 'alerts' },
     ],
   },
   {
@@ -94,7 +99,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [denied, setDenied] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [counts, setCounts] = useState({ orders: 0, messages: 0 });
+  const [counts, setCounts] = useState({ orders: 0, messages: 0, reviews: 0, alerts: 0 });
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   useEffect(() => {
@@ -108,23 +113,65 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       .catch(() => setDenied(true));
   }, [token]);
 
-  // Compteurs (nouvelles commandes, messages non lus), rafraîchis chaque minute
+  // Compteurs (nouvelles commandes, messages non lus, avis et alertes), rafraîchis chaque minute
+  const loadCounts = useCallback(() => {
+    if (!token) return;
+    void Promise.all([
+      api<{ ordersToConfirm: number; unreadMessages: number }>('/admin/dashboard', { token }),
+      api<{ reviews: number; alerts: number }>('/admin/extras/counts', { token }).catch(() => ({
+        reviews: 0,
+        alerts: 0,
+      })),
+    ])
+      .then(([d, x]) =>
+        setCounts({
+          orders: d.ordersToConfirm,
+          messages: d.unreadMessages,
+          reviews: x.reviews,
+          alerts: x.alerts,
+        }),
+      )
+      .catch(() => {});
+  }, [token]);
+
   useEffect(() => {
     if (!token || !profile) return;
-    const load = () =>
-      api<{ ordersToConfirm: number; unreadMessages: number }>('/admin/dashboard', { token })
-        .then((d) => setCounts({ orders: d.ordersToConfirm, messages: d.unreadMessages }))
-        .catch(() => {});
-    load();
-    const t = setInterval(load, 60_000);
+    loadCounts();
+    const t = setInterval(loadCounts, 60_000);
     return () => clearInterval(t);
-  }, [token, profile, pathname]);
+  }, [token, profile, pathname, loadCounts]);
 
   const toast = useCallback((text: string, kind: 'success' | 'error' = 'success') => {
     const id = Date.now() + Math.random();
     setToasts((t) => [...t, { id, text, kind }]);
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), kind === 'error' ? 6000 : 3000);
   }, []);
+
+  // Temps réel : nouvelle commande ou nouveau message → signal sonore + notification + compteurs
+  useEffect(() => {
+    if (!token || !profile) return;
+    const sb = supabase();
+    void sb.realtime.setAuth(token);
+    const channel = sb
+      .channel('backoffice')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, (payload) => {
+        const o = payload.new as { number?: string; total?: number };
+        ping();
+        toast(`Nouvelle commande ${o.number ?? ''}`.trim());
+        loadCounts();
+        window.dispatchEvent(new CustomEvent('ztech:new-order'));
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, () => {
+        ping();
+        toast('Nouveau message d’un client');
+        loadCounts();
+        window.dispatchEvent(new CustomEvent('ztech:new-message'));
+      })
+      .subscribe();
+    return () => {
+      void sb.removeChannel(channel);
+    };
+  }, [token, profile, loadCounts, toast]);
 
   const ctx = useMemo(
     () =>
@@ -330,4 +377,31 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       </div>
     </AdminContext.Provider>
   );
+}
+
+/** Petit signal sonore (sans fichier audio). Silencieux si le navigateur bloque le son. */
+function ping() {
+  try {
+    const Ctx =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ac = new Ctx();
+    const notes = [880, 1320];
+    notes.forEach((f, i) => {
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      o.type = 'sine';
+      o.frequency.value = f;
+      const t = ac.currentTime + i * 0.18;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      o.connect(g).connect(ac.destination);
+      o.start(t);
+      o.stop(t + 0.17);
+    });
+    setTimeout(() => void ac.close(), 800);
+  } catch {
+    /* son indisponible */
+  }
 }

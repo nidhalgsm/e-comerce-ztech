@@ -147,6 +147,7 @@ adminImport.post('/products/import', express.raw({ type: () => true, limit: '10m
           is_featured: p.is_featured,
           status: p.status,
           warranty: p.warranty,
+          compatible_with: p.compatible_with,
         })),
       )
       .select('id, slug');
@@ -175,17 +176,15 @@ adminImport.post('/products/import', express.raw({ type: () => true, limit: '10m
     }
     const moves = (vRows ?? []).filter((v) => v.stock > 0);
     if (moves.length) {
-      await db
-        .from('stock_movements')
-        .insert(
-          moves.map((v) => ({
-            variant_id: v.id,
-            quantity: v.stock,
-            reason: 'reassort',
-            note: 'Import Excel',
-            created_by: req.user!.id,
-          })),
-        );
+      await db.from('stock_movements').insert(
+        moves.map((v) => ({
+          variant_id: v.id,
+          quantity: v.stock,
+          reason: 'reassort',
+          note: 'Import Excel',
+          created_by: req.user!.id,
+        })),
+      );
     }
     const images = chunk.flatMap((p) =>
       p.images.map((url, k) => ({ product_id: idBySlug.get(p.slug)!, url, alt: p.name, position: k })),

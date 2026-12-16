@@ -31,3 +31,19 @@ export const variantLabel = (v: {
   [v.color_name, v.ram_gb ? `${v.ram_gb} Go` : null, v.storage_gb ? `${v.storage_gb} Go` : null]
     .filter(Boolean)
     .join(' · ');
+
+/** Carte Google Maps sans clé d’API : position = coordonnées ou adresse du magasin. */
+export function mapLinks(store: {
+  address?: string | null;
+  map_query?: string | null;
+  map_url?: string | null;
+}) {
+  const clean = (v?: string | null) => (v && !v.startsWith('[') ? v.trim() : '');
+  const q = clean(store.map_query) || clean(store.address);
+  if (!q) return null;
+  return {
+    embed: `https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=16&output=embed`,
+    directions:
+      clean(store.map_url) || `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}`,
+  };
+}

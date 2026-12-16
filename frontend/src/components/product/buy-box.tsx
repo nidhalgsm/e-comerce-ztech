@@ -6,16 +6,20 @@ import { Check, GitCompareArrows, Minus, Plus } from 'lucide-react';
 import type { ProductDetail, Settings } from '@/lib/types';
 import { cn, discountPercent, formatDT, variantLabel, whatsappLink } from '@/lib/utils';
 import { useCart } from '@/store/cart';
+import { ecommerce } from '@/lib/analytics';
 import { useCompare } from '@/store/lists';
 import { useHydrated } from '@/lib/use-hydrated';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { SocialIcon } from '@/components/ui/social-icons';
 import { FavoriteButton } from './favorite-button';
+import { T, useT } from '@/lib/i18n/client';
+import { StockAlert } from './stock-alert';
 
 const uniq = <T,>(arr: T[]) => [...new Set(arr)];
 
 /** Choix de la couleur et du stockage, quantité, panier, WhatsApp. */
 export function BuyBox({ product, settings }: { product: ProductDetail; settings: Settings | null }) {
+  const t = useT();
   const variants = product.variants;
   const initial =
     variants.find((v) => v.is_default && v.available) ?? variants.find((v) => v.available) ?? variants[0];
@@ -43,7 +47,12 @@ export function BuyBox({ product, settings }: { product: ProductDetail; settings
     [variants, color, storage, colors.length, storages.length, initial],
   );
 
-  if (!variant) return <p className="text-muted">Ce produit n’est pas encore disponible à la vente.</p>;
+  if (!variant)
+    return (
+      <p className="text-muted">
+        <T>{'Ce produit n’est pas encore disponible à la vente.'}</T>
+      </p>
+    );
 
   const arriving = product.status === 'arriving';
   const canBuy = variant.available && !arriving;
@@ -70,6 +79,15 @@ export function BuyBox({ product, settings }: { product: ProductDetail; settings
       qty,
     );
     setAdded(true);
+    ecommerce('add_to_cart', variant.price * qty, [
+      {
+        item_id: product.id,
+        item_name: product.name,
+        item_variant: label || undefined,
+        price: variant.price,
+        quantity: qty,
+      },
+    ]);
   };
 
   return (
@@ -89,7 +107,7 @@ export function BuyBox({ product, settings }: { product: ProductDetail; settings
       {colors.length > 0 && (
         <fieldset>
           <legend className="mb-3 text-[15px] font-semibold">
-            Couleur : <span className="font-normal text-[#555]">{color}</span>
+            <T>{'Couleur :'}</T> <span className="font-normal text-[#555]">{color}</span>
           </legend>
           <div className="flex flex-wrap gap-2">
             {colors.map((c) => {
@@ -99,7 +117,7 @@ export function BuyBox({ product, settings }: { product: ProductDetail; settings
                 <button
                   key={c}
                   type="button"
-                  aria-label={`${c}${available ? '' : ' (indisponible)'}`}
+                  aria-label={`${c}${available ? '' : t(' (indisponible)')}`}
                   aria-pressed={c === color}
                   onClick={() => {
                     setColor(c);
@@ -126,7 +144,9 @@ export function BuyBox({ product, settings }: { product: ProductDetail; settings
 
       {storages.length > 1 && (
         <fieldset>
-          <legend className="mb-3 text-[15px] font-semibold">Stockage</legend>
+          <legend className="mb-3 text-[15px] font-semibold">
+            <T>{'Stockage'}</T>
+          </legend>
           <div className="flex flex-wrap gap-2.5">
             {storages.map((s) => {
               const v = variants.find(
@@ -165,19 +185,19 @@ export function BuyBox({ product, settings }: { product: ProductDetail; settings
         )}
       >
         {arriving
-          ? 'En arrivage — contactez-nous pour réserver'
+          ? t('En arrivage — contactez-nous pour réserver')
           : canBuy
             ? variant.stock <= 3
               ? `En stock — plus que ${variant.stock}`
-              : 'En stock'
-            : 'Rupture de stock pour ce choix'}
+              : t('En stock')
+            : t('Rupture de stock pour ce choix')}
       </p>
 
       <div className="flex flex-wrap gap-3">
         <div className="flex h-14 items-center rounded-[10px] border border-[#ddd]">
           <button
             type="button"
-            aria-label="Diminuer la quantité"
+            aria-label={t('Diminuer la quantité')}
             onClick={() => setQty((q) => Math.max(1, q - 1))}
             disabled={!canBuy}
             className="grid h-full w-12 place-items-center disabled:opacity-40"
@@ -189,7 +209,7 @@ export function BuyBox({ product, settings }: { product: ProductDetail; settings
           </span>
           <button
             type="button"
-            aria-label="Augmenter la quantité"
+            aria-label={t('Augmenter la quantité')}
             onClick={() => setQty((q) => Math.min(maxQty, q + 1))}
             disabled={!canBuy || qty >= maxQty}
             className="grid h-full w-12 place-items-center disabled:opacity-40"
@@ -200,23 +220,27 @@ export function BuyBox({ product, settings }: { product: ProductDetail; settings
         <Button size="lg" className="flex-1 basis-56" onClick={addToCart} disabled={!canBuy}>
           {added ? (
             <>
-              <Check className="size-5" /> Ajouté au panier
+              <Check className="size-5" /> <T>{'Ajouté au panier'}</T>
             </>
           ) : (
-            'Ajouter au panier'
+            t('Ajouter au panier')
           )}
         </Button>
         <FavoriteButton productId={product.id} className="size-14" />
       </div>
+
+      {!canBuy && <StockAlert productId={product.id} variantId={variant.id} arriving={arriving} />}
 
       {added && (
         <div
           role="status"
           className="text-success flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#ecfdf3] px-4 py-3 text-sm"
         >
-          <span>« {product.name} » est dans votre panier.</span>
+          <span>
+            « {product.name} <T>{'» est dans votre panier.'}</T>
+          </span>
           <Link href="/panier" className="font-semibold underline">
-            Voir le panier
+            <T>{'Voir le panier'}</T>
           </Link>
         </div>
       )}
@@ -226,9 +250,9 @@ export function BuyBox({ product, settings }: { product: ProductDetail; settings
           href={wa}
           target="_blank"
           rel="noopener noreferrer"
-          className={buttonVariants({ variant: 'outline', size: 'lg' })}
+          className={buttonVariants({ variant: 'whatsapp', size: 'lg' })}
         >
-          <SocialIcon name="whatsapp" className="size-5 text-[#16a34a]" /> Commander via WhatsApp
+          <SocialIcon name="whatsapp" className="size-5" /> <T>{'Commander sur WhatsApp'}</T>
         </a>
       )}
 
@@ -239,7 +263,7 @@ export function BuyBox({ product, settings }: { product: ProductDetail; settings
         className="hover:text-ink flex min-h-11 items-center gap-2 self-start text-sm font-semibold text-[#555]"
       >
         <GitCompareArrows className="size-[18px]" />
-        {inCompare ? 'Ajouté au comparateur' : 'Comparer'}
+        {inCompare ? t('Ajouté au comparateur') : t('Comparer')}
       </button>
     </div>
   );

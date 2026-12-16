@@ -1,10 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { FileDown } from 'lucide-react';
+import { downloadFile } from '@/lib/download';
+import { ReviewForms, type ReviewableItem } from '@/components/product/reviews';
 import { useSearchParams } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
 import { cn, formatDT } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { T, useT } from '@/lib/i18n/client';
 import { Alert, Field } from '@/components/ui/field';
 
 const STEPS = [
@@ -26,12 +30,43 @@ interface Tracked {
 }
 
 export function TrackOrder() {
+  const t = useT();
   const params = useSearchParams();
   const [number, setNumber] = useState(params.get('commande') ?? '');
   const [phone, setPhone] = useState('');
   const [data, setData] = useState<Tracked | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [reviewable, setReviewable] = useState<ReviewableItem[]>([]);
+  const [invoiceError, setInvoiceError] = useState('');
+
+  useEffect(() => {
+    if (data?.status !== 'livree') return;
+    let alive = true;
+    api<{ items: ReviewableItem[] }>('/reviews/eligible', {
+      method: 'POST',
+      body: JSON.stringify({ number: data.number, phone }),
+    })
+      .then((r) => alive && setReviewable(r.items))
+      .catch(() => alive && setReviewable([]));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- recharger seulement quand la commande change
+  }, [data?.number, data?.status]);
+
+  const invoice = async () => {
+    setInvoiceError('');
+    try {
+      await downloadFile('/orders/track/invoice', {
+        method: 'POST',
+        body: { number: data!.number, phone },
+        filename: `Facture-${data!.number}.pdf`,
+      });
+    } catch (err) {
+      setInvoiceError(err instanceof ApiError ? err.message : t('Téléchargement impossible'));
+    }
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,7 +78,7 @@ export function TrackOrder() {
       );
     } catch (err) {
       setData(null);
-      setError(err instanceof ApiError ? err.message : 'Recherche impossible, réessayez');
+      setError(err instanceof ApiError ? err.message : t('Recherche impossible, réessayez'));
     } finally {
       setBusy(false);
     }
@@ -67,15 +102,15 @@ export function TrackOrder() {
     <div className="flex flex-col gap-4">
       <form onSubmit={submit} className="flex flex-col gap-4">
         <Field
-          label="Numéro de commande"
+          label={t('Numéro de commande')}
           name="track_number"
           required
-          placeholder="Ex. ZT-000123"
+          placeholder={t('Ex. ZT-000123')}
           value={number}
           onChange={(e) => setNumber(e.target.value.toUpperCase())}
         />
         <Field
-          label="Téléphone utilisé"
+          label={t('Téléphone utilisé')}
           name="track_phone"
           type="tel"
           required
@@ -84,7 +119,7 @@ export function TrackOrder() {
           onChange={(e) => setPhone(e.target.value)}
         />
         <Button type="submit" disabled={busy || !number || !phone}>
-          {busy ? 'Recherche…' : 'Voir le suivi'}
+          {busy ? t('Recherche…') : t('Voir le suivi')}
         </Button>
       </form>
       {error && <Alert>{error}</Alert>}
@@ -92,13 +127,13 @@ export function TrackOrder() {
         <div className="bg-surface flex flex-col gap-4 rounded-xl p-4">
           <p className="text-sm">
             <strong>{data.number}</strong> · {formatDT(data.total)} ·{' '}
-            {data.delivery_mode === 'magasin' ? 'Retrait en magasin' : 'Livraison à domicile'}
+            {data.delivery_mode === 'magasin' ? t('Retrait en magasin') : t('Livraison à domicile')}
           </p>
           {closed ? (
             <Alert>
               {data.status === 'annulee'
-                ? 'Cette commande a été annulée.'
-                : 'Cette commande a été retournée.'}
+                ? t('Cette commande a été annulée.')
+                : t('Cette commande a été retournée.')}
             </Alert>
           ) : (
             <ol className="flex flex-col gap-3.5">
@@ -122,7 +157,7 @@ export function TrackOrder() {
                     >
                       {done && !current ? '✓' : ''}
                     </span>
-                    <span className="flex-1">{label}</span>
+                    <span className="flex-1">{t(label)}</span>
                     {when(s) && <span className="text-muted text-xs font-normal">{when(s)}</span>}
                   </li>
                 );
@@ -137,7 +172,21 @@ export function TrackOrder() {
               </li>
             ))}
           </ul>
+          {['confirmee', 'en_preparation', 'en_livraison', 'livree'].includes(data.status) && (
+            <Button variant="outline" size="sm" className="self-start" onClick={invoice}>
+              <FileDown className="size-4" /> <T>{'Télécharger la facture'}</T>
+            </Button>
+          )}
+          {invoiceError && <Alert>{invoiceError}</Alert>}
         </div>
+      )}
+      {data?.status === 'livree' && reviewable.length > 0 && (
+        <ReviewForms
+          items={reviewable}
+          send={(body) =>
+            api('/reviews', { method: 'POST', body: JSON.stringify({ ...body, number: data.number, phone }) })
+          }
+        />
       )}
     </div>
   );

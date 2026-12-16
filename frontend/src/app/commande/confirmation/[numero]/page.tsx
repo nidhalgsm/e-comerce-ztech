@@ -4,8 +4,13 @@ import { Check } from 'lucide-react';
 import { formatDT } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
 import { Alert } from '@/components/ui/field';
+import { T } from '@/lib/i18n/client';
+import { getT } from '@/lib/i18n/server';
 
-export const metadata: Metadata = { title: 'Commande enregistrée', robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t('Commande enregistrée'), robots: { index: false } };
+}
 
 type Props = {
   params: Promise<{ numero: string }>;
@@ -21,33 +26,48 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
         <span className="grid size-[72px] place-items-center rounded-full bg-[#ecfdf3]">
           <Check className="text-success size-9" strokeWidth={2.4} />
         </span>
-        <h1 className="text-[30px] font-bold">Merci, votre commande est enregistrée !</h1>
+        <h1 className="text-[30px] font-bold">
+          <T>{'Merci, votre commande est enregistrée !'}</T>
+        </h1>
         <p className="leading-relaxed text-[#555]">
-          Commande n° <strong className="text-ink">{decodeURIComponent(numero)}</strong>
+          <T>{'Commande n°'}</T> <strong className="text-ink">{decodeURIComponent(numero)}</strong>
           {total && (
             <>
               {' '}
-              · Total à payer à la livraison : <strong className="text-ink">{formatDT(total)}</strong>
+              <T>{'· Total à payer à la livraison :'}</T>{' '}
+              <strong className="text-ink">{formatDT(total)}</strong>
             </>
           )}
           <br />
-          Un conseiller Z.TECH vous appelle pour la confirmer. Gardez ce numéro pour suivre votre commande.
+          <T>
+            {
+              'Un conseiller Z.TECH vous appelle pour la confirmer. Gardez ce numéro pour suivre votre commande.'
+            }
+          </T>
         </p>
         {compte === 'confirmer' && (
-          <Alert kind="info">Votre compte est créé : ouvrez l’e-mail reçu pour l’activer.</Alert>
+          <Alert kind="info">
+            <T>{'Votre compte est créé : ouvrez l’e-mail reçu pour l’activer.'}</T>
+          </Alert>
         )}
-        {compte === 'ok' && <Alert kind="success">Votre compte est créé, vous êtes connecté.</Alert>}
+        {compte === 'ok' && (
+          <Alert kind="success">
+            <T>{'Votre compte est créé, vous êtes connecté.'}</T>
+          </Alert>
+        )}
         {compte === 'erreur' && (
           <Alert>
-            Le compte n’a pas pu être créé (e-mail déjà utilisé ?). Votre commande est bien enregistrée.
+            <T>
+              {'Le compte n’a pas pu être créé (e-mail déjà utilisé ?). Votre commande est bien enregistrée.'}
+            </T>
           </Alert>
         )}
         <div className="flex flex-wrap justify-center gap-3 pt-2">
           <Link href={`/aide?commande=${encodeURIComponent(numero)}#suivi`} className={buttonVariants()}>
-            Suivre ma commande
+            <T>{'Suivre ma commande'}</T>
           </Link>
           <Link href="/" className={buttonVariants({ variant: 'outline' })}>
-            Retour à l’accueil
+            <T>{'Retour à l’accueil'}</T>
           </Link>
         </div>
       </section>

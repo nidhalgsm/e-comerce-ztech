@@ -21,6 +21,14 @@
 }
 
 @layer base {
+  /* Version arabe : police arabe, texte de droite à gauche */
+  html[lang='ar'] {
+    --font-sans: 'Noto Sans Arabic Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Noto Sans Arabic Variable', 'Outfit Variable', ui-sans-serif, sans-serif;
+  }
+  [dir='rtl'] .rtl-flip {
+    transform: scaleX(-1);
+  }
   html {
     color: var(--color-ink);
     -webkit-tap-highlight-color: transparent;

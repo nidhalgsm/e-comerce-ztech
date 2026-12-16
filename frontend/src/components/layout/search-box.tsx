@@ -8,10 +8,12 @@ import { Search } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { ProductCard } from '@/lib/types';
 import { formatDT } from '@/lib/utils';
+import { T, useT } from '@/lib/i18n/client';
 import { PhonePlaceholder } from '@/components/ui/phone-placeholder';
 
 /** Barre de recherche avec suggestions pendant la frappe. */
 export function SearchBox() {
+  const t = useT();
   const router = useRouter();
   const params = useSearchParams();
   const [q, setQ] = useState(params.get('q') ?? '');
@@ -59,7 +61,7 @@ export function SearchBox() {
     <form ref={boxRef} role="search" onSubmit={submit} className="relative flex-1 basis-[360px]">
       <div className="border-line focus-within:border-ink flex h-12 items-center overflow-hidden rounded-xl border-[1.5px]">
         <label htmlFor="site-search" className="sr-only">
-          Rechercher
+          <T>{'Rechercher'}</T>
         </label>
         <input
           id="site-search"
@@ -71,7 +73,7 @@ export function SearchBox() {
           }}
           onFocus={() => items.length && setOpen(true)}
           onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
-          placeholder="Rechercher un smartphone, un accessoire…"
+          placeholder={t('Rechercher un smartphone, un accessoire…')}
           autoComplete="off"
           aria-controls={listId}
           aria-expanded={showList}
@@ -80,7 +82,7 @@ export function SearchBox() {
         />
         <button
           type="submit"
-          aria-label="Rechercher"
+          aria-label={t('Rechercher')}
           className="bg-brand-dark grid h-full w-14 place-items-center text-white"
         >
           <Search className="size-5" strokeWidth={2.2} />
@@ -92,7 +94,9 @@ export function SearchBox() {
           className="border-line absolute inset-x-0 top-[54px] z-50 overflow-hidden rounded-xl border bg-white shadow-xl"
         >
           {items.length === 0 ? (
-            <p className="text-muted p-4 text-sm">Aucun produit pour « {q} ».</p>
+            <p className="text-muted p-4 text-sm">
+              <T>{'Aucun produit pour «'}</T> {q} ».
+            </p>
           ) : (
             <ul>
               {items.map((p) => (
@@ -126,9 +130,9 @@ export function SearchBox() {
               <li>
                 <button
                   type="submit"
-                  className="border-line text-brand-dark hover:bg-surface w-full border-t px-4 py-3 text-left text-sm font-semibold"
+                  className="border-line text-brand-dark hover:bg-surface w-full border-t px-4 py-3 text-start text-sm font-semibold"
                 >
-                  Voir tous les résultats pour « {q} » →
+                  <T>{'Voir tous les résultats pour «'}</T> {q} » →
                 </button>
               </li>
             </ul>

@@ -9,6 +9,7 @@ import { cn, formatDT } from '@/lib/utils';
 import { useAuth } from '@/components/auth/auth-provider';
 import { Button } from '@/components/ui/button';
 import { Alert, Field, inputClass } from '@/components/ui/field';
+import { T, useT } from '@/lib/i18n/client';
 import { STATUS } from './status';
 
 interface Profile {
@@ -58,41 +59,43 @@ function Orders({ token }: { token: string }) {
   if (!orders.length)
     return (
       <p className="text-[#555]">
-        Aucune commande avec ce compte pour l’instant.{' '}
+        <T>{'Aucune commande avec ce compte pour l’instant.'}</T>{' '}
         <Link href="/" className="text-brand-dark font-semibold">
-          Découvrir la boutique
+          <T>{'Découvrir la boutique'}</T>
         </Link>
       </p>
     );
   return (
     <div className="border-line overflow-x-auto rounded-[14px] border">
       <table className="w-full min-w-[560px] text-[15px]">
-        <thead className="bg-[#fafafa] text-left text-[13px] text-[#555]">
+        <thead className="bg-[#fafafa] text-start text-[13px] text-[#555]">
           <tr>
             <th scope="col" className="p-4 font-semibold">
-              N° commande
+              <T>{'N° commande'}</T>
             </th>
             <th scope="col" className="p-4 font-semibold">
-              Date
+              <T>{'Date'}</T>
             </th>
             <th scope="col" className="p-4 font-semibold">
-              Articles
+              <T>{'Articles'}</T>
             </th>
             <th scope="col" className="p-4 font-semibold">
-              Total
+              <T>{'Total'}</T>
             </th>
             <th scope="col" className="p-4 font-semibold">
-              Statut
+              <T>{'Statut'}</T>
             </th>
             <th scope="col" className="p-4">
-              <span className="sr-only">Détail</span>
+              <span className="sr-only">
+                <T>{'Détail'}</T>
+              </span>
             </th>
           </tr>
         </thead>
         <tbody>
           {orders.map((o) => (
             <tr key={o.number} className="border-line border-t">
-              <th scope="row" className="p-4 text-left font-semibold">
+              <th scope="row" className="p-4 text-start font-semibold">
                 {o.number}
               </th>
               <td className="p-4">{new Date(o.created_at).toLocaleDateString('fr-TN')}</td>
@@ -110,7 +113,7 @@ function Orders({ token }: { token: string }) {
               </td>
               <td className="p-4">
                 <Link href={`/compte/commandes/${o.number}`} className="text-brand-dark font-semibold">
-                  Détail
+                  <T>{'Détail'}</T>
                 </Link>
               </td>
             </tr>
@@ -122,6 +125,7 @@ function Orders({ token }: { token: string }) {
 }
 
 function Addresses({ token }: { token: string }) {
+  const t = useT();
   const [list, setList] = useState<Address[] | null>(null);
   const [govs, setGovs] = useState<{ id: number; name: string }[]>([]);
   const [editing, setEditing] = useState<Address | 'new' | null>(null);
@@ -153,7 +157,7 @@ function Addresses({ token }: { token: string }) {
       setError('');
       load();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Enregistrement impossible');
+      setError(err instanceof ApiError ? err.message : t('Enregistrement impossible'));
     }
   };
   const del = async (id: string) => {
@@ -175,19 +179,19 @@ function Addresses({ token }: { token: string }) {
     <div className="flex flex-col gap-5">
       {!editing && (
         <Button variant="outline" className="self-start" onClick={() => setEditing('new')}>
-          + Ajouter une adresse
+          <T>{'+ Ajouter une adresse'}</T>
         </Button>
       )}
       {editing && (
         <form onSubmit={save} className="border-line flex flex-col gap-4 rounded-[14px] border p-5">
-          <h3 className="text-lg font-semibold">{a ? 'Modifier l’adresse' : 'Nouvelle adresse'}</h3>
+          <h3 className="text-lg font-semibold">{a ? t('Modifier l’adresse') : t('Nouvelle adresse')}</h3>
           {error && <Alert>{error}</Alert>}
-          <Field label="Nom de l’adresse" name="label" defaultValue={a?.label ?? 'Maison'} required />
+          <Field label={t('Nom de l’adresse')} name="label" defaultValue={a?.label ?? t('Maison')} required />
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Prénom" name="first_name" defaultValue={a?.first_name} required />
-            <Field label="Nom" name="last_name" defaultValue={a?.last_name} required />
-            <Field label="Téléphone" name="phone" type="tel" defaultValue={a?.phone} required />
-            <Field label="Gouvernorat" name="governorate_id" required>
+            <Field label={t('Prénom')} name="first_name" defaultValue={a?.first_name} required />
+            <Field label={t('Nom')} name="last_name" defaultValue={a?.last_name} required />
+            <Field label={t('Téléphone')} name="phone" type="tel" defaultValue={a?.phone} required />
+            <Field label={t('Gouvernorat')} name="governorate_id" required>
               <select
                 id="f-governorate_id"
                 name="governorate_id"
@@ -195,7 +199,9 @@ function Addresses({ token }: { token: string }) {
                 required
                 className={inputClass}
               >
-                <option value="">Choisir…</option>
+                <option value="">
+                  <T>{'Choisir…'}</T>
+                </option>
                 {govs.map((g) => (
                   <option key={g.id} value={g.id}>
                     {g.name}
@@ -203,11 +209,11 @@ function Addresses({ token }: { token: string }) {
                 ))}
               </select>
             </Field>
-            <Field label="Ville / délégation" name="city" defaultValue={a?.city} required />
-            <Field label="Code postal" name="postal_code" optional defaultValue={a?.postal_code ?? ''} />
+            <Field label={t('Ville / délégation')} name="city" defaultValue={a?.city} required />
+            <Field label={t('Code postal')} name="postal_code" optional defaultValue={a?.postal_code ?? ''} />
           </div>
-          <Field label="Adresse" name="address" defaultValue={a?.address} required />
-          <Field label="Point de repère" name="landmark" optional defaultValue={a?.landmark ?? ''} />
+          <Field label={t('Adresse')} name="address" defaultValue={a?.address} required />
+          <Field label={t('Point de repère')} name="landmark" optional defaultValue={a?.landmark ?? ''} />
           <label className="flex items-center gap-2.5 text-sm">
             <input
               type="checkbox"
@@ -215,12 +221,14 @@ function Addresses({ token }: { token: string }) {
               defaultChecked={a?.is_default}
               className="accent-brand-dark size-[18px]"
             />
-            Adresse par défaut
+            <T>{'Adresse par défaut'}</T>
           </label>
           <div className="flex gap-3">
-            <Button type="submit">Enregistrer</Button>
+            <Button type="submit">
+              <T>{'Enregistrer'}</T>
+            </Button>
             <Button variant="outline" onClick={() => setEditing(null)}>
-              Annuler
+              <T>{'Annuler'}</T>
             </Button>
           </div>
         </form>
@@ -236,7 +244,7 @@ function Addresses({ token }: { token: string }) {
           >
             {x.is_default && (
               <span className="bg-brand-soft text-brand-darker self-start rounded-full px-2.5 py-1 text-xs font-semibold">
-                Par défaut
+                <T>{'Par défaut'}</T>
               </span>
             )}
             <strong className="text-base">{x.label}</strong>
@@ -253,15 +261,15 @@ function Addresses({ token }: { token: string }) {
                 onClick={() => setEditing(x)}
                 className="text-brand-dark min-h-9 font-semibold"
               >
-                Modifier
+                <T>{'Modifier'}</T>
               </button>
               {!x.is_default && (
                 <button type="button" onClick={() => makeDefault(x.id)} className="min-h-9 text-[#555]">
-                  Définir par défaut
+                  <T>{'Définir par défaut'}</T>
                 </button>
               )}
               <button type="button" onClick={() => del(x.id)} className="min-h-9 text-[#555]">
-                Supprimer
+                <T>{'Supprimer'}</T>
               </button>
             </div>
           </div>
@@ -280,6 +288,7 @@ function Infos({
   profile: Profile;
   onSaved: (p: Profile) => void;
 }) {
+  const t = useT();
   const [msg, setMsg] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
   const save = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -296,20 +305,20 @@ function Infos({
         }),
       });
       onSaved(p);
-      setMsg({ kind: 'success', text: 'Informations enregistrées' });
+      setMsg({ kind: 'success', text: t('Informations enregistrées') });
     } catch (err) {
-      setMsg({ kind: 'error', text: err instanceof ApiError ? err.message : 'Enregistrement impossible' });
+      setMsg({ kind: 'error', text: err instanceof ApiError ? err.message : t('Enregistrement impossible') });
     }
   };
   return (
     <form onSubmit={save} className="flex max-w-xl flex-col gap-4">
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Prénom" name="first_name" defaultValue={profile.first_name ?? ''} required />
-        <Field label="Nom" name="last_name" defaultValue={profile.last_name ?? ''} required />
+        <Field label={t('Prénom')} name="first_name" defaultValue={profile.first_name ?? ''} required />
+        <Field label={t('Nom')} name="last_name" defaultValue={profile.last_name ?? ''} required />
       </div>
-      <Field label="Téléphone" name="phone" type="tel" defaultValue={profile.phone ?? ''} />
-      <Field label="E-mail" name="email" type="email" defaultValue={profile.email ?? ''} disabled />
+      <Field label={t('Téléphone')} name="phone" type="tel" defaultValue={profile.phone ?? ''} />
+      <Field label={t('E-mail')} name="email" type="email" defaultValue={profile.email ?? ''} disabled />
       <label className="flex items-center gap-2.5 text-sm">
         <input
           type="checkbox"
@@ -317,15 +326,17 @@ function Infos({
           defaultChecked={profile.newsletter}
           className="accent-brand-dark size-[18px]"
         />
-        Recevoir les promos par WhatsApp ou e-mail
+        <T>{'Recevoir les promos par WhatsApp ou e-mail'}</T>
       </label>
       <div className="flex flex-wrap gap-3">
-        <Button type="submit">Enregistrer</Button>
+        <Button type="submit">
+          <T>{'Enregistrer'}</T>
+        </Button>
         <Link
           href="/mot-de-passe"
           className="text-brand-dark flex min-h-12 items-center px-2 text-sm font-semibold"
         >
-          Changer le mot de passe
+          <T>{'Changer le mot de passe'}</T>
         </Link>
       </div>
     </form>
@@ -333,6 +344,7 @@ function Infos({
 }
 
 export function AccountView() {
+  const t = useT();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -355,10 +367,12 @@ export function AccountView() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-[36px] font-bold tracking-tight">Bonjour {profile.first_name ?? ''}</h1>
+      <h1 className="text-[36px] font-bold tracking-tight">
+        <T>{'Bonjour'}</T> {profile.first_name ?? ''}
+      </h1>
       <div className="flex flex-wrap items-start gap-8">
         <nav
-          aria-label="Mon compte"
+          aria-label={t('Mon compte')}
           className="border-line flex w-full flex-col gap-1 rounded-[14px] border p-3 sm:w-[260px]"
         >
           {TABS.map(({ key, label, icon: Icon }) => (
@@ -371,21 +385,21 @@ export function AccountView() {
                 tab === key ? 'bg-brand-soft text-brand-darker font-semibold' : 'hover:bg-surface',
               )}
             >
-              <Icon className="size-5" /> {label}
+              <Icon className="size-5" /> <T>{label}</T>
             </Link>
           ))}
           <Link
             href="/favoris"
             className="hover:bg-surface flex min-h-12 items-center gap-3 rounded-xl px-3.5 text-[15px]"
           >
-            <Heart className="size-5" /> Mes favoris
+            <Heart className="size-5" /> <T>{'Mes favoris'}</T>
           </Link>
           {['gerant', 'employe'].includes(profile.role) && (
             <Link
               href="/admin"
               className="text-brand-dark hover:bg-surface flex min-h-12 items-center gap-3 rounded-xl px-3.5 text-[15px] font-semibold"
             >
-              Back-office →
+              <T>{'Back-office →'}</T>
             </Link>
           )}
           <div className="bg-line my-1.5 h-px" />
@@ -395,13 +409,15 @@ export function AccountView() {
               await signOut();
               router.push('/');
             }}
-            className="hover:bg-surface flex min-h-12 items-center gap-3 rounded-xl px-3.5 text-left text-[15px] text-[#555]"
+            className="hover:bg-surface flex min-h-12 items-center gap-3 rounded-xl px-3.5 text-start text-[15px] text-[#555]"
           >
-            <LogOut className="size-5" /> Se déconnecter
+            <LogOut className="size-5" /> <T>{'Se déconnecter'}</T>
           </button>
         </nav>
         <section className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
-          <h2 className="text-[26px] font-semibold">{TABS.find((t) => t.key === tab)!.label}</h2>
+          <h2 className="text-[26px] font-semibold">
+            <T>{TABS.find((x) => x.key === tab)!.label}</T>
+          </h2>
           {tab === 'commandes' && <Orders token={token} />}
           {tab === 'adresses' && <Addresses token={token} />}
           {tab === 'infos' && <Infos token={token} profile={profile} onSaved={setProfile} />}

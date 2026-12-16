@@ -5,6 +5,7 @@ import type { ProductCard as Card } from '@/lib/types';
 import { cn, discountPercent, formatDT } from '@/lib/utils';
 import { PhonePlaceholder } from '@/components/ui/phone-placeholder';
 import { FavoriteButton } from './favorite-button';
+import { T } from '@/lib/i18n/client';
 
 export function StockBadge({
   status,
@@ -35,7 +36,7 @@ export function StockBadge({
           arriving ? 'bg-[#ea580c]' : inStock ? 'bg-[#16a34a]' : 'bg-muted',
         )}
       />
-      {label}
+      <T>{label}</T>
     </span>
   );
 }
@@ -63,9 +64,9 @@ export function ProductCard({ product: p, priority }: { product: Card; priority?
         ) : (
           <PhonePlaceholder className="h-[122px]" />
         )}
-        <StockBadge status={p.status} inStock={p.inStock} className="absolute top-0 right-0" />
+        <StockBadge status={p.status} inStock={p.inStock} className="absolute top-0 end-0" />
         {pct && (
-          <span className="bg-brand-dark absolute top-0 left-0 flex h-[26px] items-center rounded-md px-2 text-xs font-bold text-white">
+          <span className="bg-brand-dark absolute top-0 start-0 flex h-[26px] items-center rounded-md px-2 text-xs font-bold text-white">
             -{pct} %
           </span>
         )}

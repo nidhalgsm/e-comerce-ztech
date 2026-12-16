@@ -84,6 +84,19 @@ export interface ProductDetail {
   images: { url: string; alt: string | null }[];
   variants: Variant[];
   related: ProductCard[];
+  compatible_with: string[];
+  accessories: ProductCard[];
+  rating: { average: number; count: number } | null;
+  reviews: Review[];
+}
+
+export interface Review {
+  id: string;
+  author_name: string;
+  rating: number;
+  comment: string | null;
+  reply: string | null;
+  created_at: string;
 }
 
 export interface ProductList {
@@ -113,6 +126,7 @@ export interface Settings {
     address?: string;
     hours?: string;
     map_url?: string | null;
+    map_query?: string | null;
   };
   shipping: {
     default_fee?: number;
@@ -121,7 +135,12 @@ export interface Settings {
     delay_other?: string;
     store_pickup?: boolean;
   };
-  social: { facebook?: string | null; instagram?: string | null; tiktok?: string | null };
+  social: {
+    facebook?: string | null;
+    instagram?: string | null;
+    tiktok?: string | null;
+    youtube?: string | null;
+  };
   home: { slider_autoplay_seconds?: number };
   orders: { allow_preorder: boolean };
 }

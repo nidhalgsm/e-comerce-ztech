@@ -6,11 +6,13 @@ import { useRouter } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 import { useCart } from '@/store/cart';
+import { ecommerce } from '@/lib/analytics';
 import { useHydrated } from '@/lib/use-hydrated';
 import { cn, formatDT } from '@/lib/utils';
 import { useAuth } from '@/components/auth/auth-provider';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Alert, Field, inputClass } from '@/components/ui/field';
+import { T, useT } from '@/lib/i18n/client';
 import { useCartCheck } from './use-cart-check';
 
 interface Gov {
@@ -59,11 +61,24 @@ function Radio({
 }
 
 export function CheckoutForm() {
+  const t = useT();
   const router = useRouter();
   const hydrated = useHydrated();
   const { items, clear } = useCart();
   const { lines } = useCartCheck();
   const { session, token } = useAuth();
+
+  // GA4 : début de commande (une fois, quand le panier est chargé)
+  const checkoutStarted = hydrated && items.length > 0;
+  useEffect(() => {
+    if (!checkoutStarted) return;
+    const list = useCart.getState().items;
+    ecommerce(
+      'begin_checkout',
+      list.reduce((s, i) => s + i.price * i.quantity, 0),
+      list.map((i) => ({ item_id: i.productId, item_name: i.name, price: i.price, quantity: i.quantity })),
+    );
+  }, [checkoutStarted]);
 
   const [govs, setGovs] = useState<Gov[]>([]);
   const [form, setForm] = useState({
@@ -162,7 +177,7 @@ export function CheckoutForm() {
       setPromoApplied(r);
     } catch (e) {
       setPromoApplied(null);
-      setPromoMsg(e instanceof ApiError ? e.message : 'Code invalide');
+      setPromoMsg(e instanceof ApiError ? e.message : t('Code invalide'));
     }
   };
 
@@ -170,19 +185,20 @@ export function CheckoutForm() {
     e.preventDefault();
     setError('');
     const errs: Errors = {};
-    if (!form.first_name.trim()) errs.first_name = 'Prénom obligatoire';
-    if (!form.last_name.trim()) errs.last_name = 'Nom obligatoire';
-    if (!/^(\+?216)?\s*[2-9](\s*\d){7}$/.test(form.phone.trim())) errs.phone = '8 chiffres, ex. 22 123 456';
+    if (!form.first_name.trim()) errs.first_name = t('Prénom obligatoire');
+    if (!form.last_name.trim()) errs.last_name = t('Nom obligatoire');
+    if (!/^(\+?216)?\s*[2-9](\s*\d){7}$/.test(form.phone.trim()))
+      errs.phone = t('8 chiffres, ex. 22 123 456');
     if (mode === 'domicile') {
-      if (!form.governorate_id) errs.governorate_id = 'Choisissez un gouvernorat';
-      if (!form.city.trim()) errs.city = 'Ville obligatoire';
-      if (!form.address.trim()) errs.address = 'Adresse obligatoire';
+      if (!form.governorate_id) errs.governorate_id = t('Choisissez un gouvernorat');
+      if (!form.city.trim()) errs.city = t('Ville obligatoire');
+      if (!form.address.trim()) errs.address = t('Adresse obligatoire');
     }
     if (createAccount && !session) {
-      if (!form.email.trim()) errs.email = 'E-mail obligatoire pour créer un compte';
-      if (form.password.length < 8) errs.password = '8 caractères minimum';
+      if (!form.email.trim()) errs.email = t('E-mail obligatoire pour créer un compte');
+      if (form.password.length < 8) errs.password = t('8 caractères minimum');
     }
-    if (!terms) errs.terms = 'Veuillez accepter les conditions générales de vente';
+    if (!terms) errs.terms = t('Veuillez accepter les conditions générales de vente');
     setErrors(errs);
     if (Object.keys(errs).length) {
       document.getElementById(`f-${Object.keys(errs)[0]}`)?.focus();
@@ -226,6 +242,18 @@ export function CheckoutForm() {
         });
         account = signErr ? 'erreur' : data.session ? 'ok' : 'confirmer';
       }
+      ecommerce(
+        'purchase',
+        Number(res.total),
+        items.map((i) => ({
+          item_id: i.productId,
+          item_name: i.name,
+          item_variant: i.variantLabel || undefined,
+          price: i.price,
+          quantity: i.quantity,
+        })),
+        { transaction_id: res.number },
+      );
       clear();
       router.push(
         `/commande/confirmation/${res.number}?total=${res.total}${account ? `&compte=${account}` : ''}`,
@@ -233,9 +261,9 @@ export function CheckoutForm() {
     } catch (err) {
       if (err instanceof ApiError && err.details && typeof err.details === 'object') {
         const d = err.details as Record<string, string[]>;
-        setErrors(Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v[0] ?? 'Invalide'])));
+        setErrors(Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v[0] ?? t('Invalide')])));
       }
-      setError(err instanceof ApiError ? err.message : 'La commande n’a pas pu être envoyée. Réessayez.');
+      setError(err instanceof ApiError ? err.message : t('La commande n’a pas pu être envoyée. Réessayez.'));
       setBusy(false);
     }
   };
@@ -244,9 +272,11 @@ export function CheckoutForm() {
   if (!items.length) {
     return (
       <div className="border-line flex flex-col items-center gap-3.5 rounded-[14px] border px-6 py-16 text-center">
-        <h2 className="text-2xl font-semibold">Votre panier est vide</h2>
+        <h2 className="text-2xl font-semibold">
+          <T>{'Votre panier est vide'}</T>
+        </h2>
         <Link href="/" className={buttonVariants()}>
-          Retour à la boutique
+          <T>{'Retour à la boutique'}</T>
         </Link>
       </div>
     );
@@ -262,23 +292,27 @@ export function CheckoutForm() {
         {!session && (
           <div className="bg-surface flex flex-wrap items-center justify-between gap-2.5 rounded-2xl px-5 py-4 text-sm">
             <span>
-              <strong>Pas besoin de compte</strong> pour commander. Déjà client ? Connectez-vous pour remplir
-              vos infos plus vite.
+              <strong>
+                <T>{'Pas besoin de compte'}</T>
+              </strong>{' '}
+              <T>{'pour commander. Déjà client ? Connectez-vous pour remplir vos infos plus vite.'}</T>
             </span>
             <Link
               href="/connexion?retour=/commande"
               className="text-brand-dark flex min-h-11 items-center font-semibold"
             >
-              Se connecter (facultatif)
+              <T>{'Se connecter (facultatif)'}</T>
             </Link>
           </div>
         )}
 
         <section className={card}>
-          <h2 className="text-[22px] font-semibold">1. Vos coordonnées</h2>
+          <h2 className="text-[22px] font-semibold">
+            <T>{'1. Vos coordonnées'}</T>
+          </h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
-              label="Prénom"
+              label={t('Prénom')}
               name="first_name"
               required
               value={form.first_name}
@@ -287,7 +321,7 @@ export function CheckoutForm() {
               autoComplete="given-name"
             />
             <Field
-              label="Nom"
+              label={t('Nom')}
               name="last_name"
               required
               value={form.last_name}
@@ -296,7 +330,7 @@ export function CheckoutForm() {
               autoComplete="family-name"
             />
             <Field
-              label="Téléphone"
+              label={t('Téléphone')}
               name="phone"
               type="tel"
               required
@@ -307,7 +341,7 @@ export function CheckoutForm() {
               autoComplete="tel"
             />
             <Field
-              label="Autre téléphone"
+              label={t('Autre téléphone')}
               name="phone2"
               type="tel"
               optional
@@ -317,12 +351,12 @@ export function CheckoutForm() {
             />
           </div>
           <Field
-            label="E-mail"
+            label={t('E-mail')}
             name="email"
             type="email"
             optional={!createAccount}
             required={createAccount}
-            placeholder="pour recevoir la confirmation"
+            placeholder={t('pour recevoir la confirmation')}
             value={form.email}
             onChange={set('email')}
             error={errors.email}
@@ -331,25 +365,27 @@ export function CheckoutForm() {
         </section>
 
         <section className={card}>
-          <h2 className="text-[22px] font-semibold">2. Livraison</h2>
-          <div role="radiogroup" aria-label="Mode de livraison" className="grid gap-3 sm:grid-cols-2">
+          <h2 className="text-[22px] font-semibold">
+            <T>{'2. Livraison'}</T>
+          </h2>
+          <div role="radiogroup" aria-label={t('Mode de livraison')} className="grid gap-3 sm:grid-cols-2">
             <Radio
               checked={mode === 'domicile'}
               onSelect={() => setMode('domicile')}
-              title="Livraison à domicile"
+              title={t('Livraison à domicile')}
               text="Dans les 24 gouvernorats"
             />
             <Radio
               checked={mode === 'magasin'}
               onSelect={() => setMode('magasin')}
-              title="Retrait en magasin"
+              title={t('Retrait en magasin')}
               text="Gratuit"
             />
           </div>
           {mode === 'domicile' && (
             <div className="flex flex-col gap-4">
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Gouvernorat" name="governorate_id" required error={errors.governorate_id}>
+                <Field label={t('Gouvernorat')} name="governorate_id" required error={errors.governorate_id}>
                   <select
                     id="f-governorate_id"
                     value={form.governorate_id}
@@ -357,7 +393,9 @@ export function CheckoutForm() {
                     aria-invalid={Boolean(errors.governorate_id)}
                     className={inputClass}
                   >
-                    <option value="">Choisir…</option>
+                    <option value="">
+                      <T>{'Choisir…'}</T>
+                    </option>
                     {govs.map((g) => (
                       <option key={g.id} value={g.id}>
                         {g.name}
@@ -366,10 +404,10 @@ export function CheckoutForm() {
                   </select>
                 </Field>
                 <Field
-                  label="Ville / délégation"
+                  label={t('Ville / délégation')}
                   name="city"
                   required
-                  placeholder="Ex. La Marsa"
+                  placeholder={t('Ex. La Marsa')}
                   value={form.city}
                   onChange={set('city')}
                   error={errors.city}
@@ -377,10 +415,10 @@ export function CheckoutForm() {
                 />
               </div>
               <Field
-                label="Adresse"
+                label={t('Adresse')}
                 name="address"
                 required
-                placeholder="Rue, numéro, immeuble, étage…"
+                placeholder={t('Rue, numéro, immeuble, étage…')}
                 value={form.address}
                 onChange={set('address')}
                 error={errors.address}
@@ -388,52 +426,58 @@ export function CheckoutForm() {
               />
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field
-                  label="Code postal"
+                  label={t('Code postal')}
                   name="postal_code"
                   optional
                   inputMode="numeric"
-                  placeholder="Ex. 2070"
+                  placeholder={t('Ex. 2070')}
                   value={form.postal_code}
                   onChange={set('postal_code')}
                   error={errors.postal_code}
                   autoComplete="postal-code"
                 />
                 <Field
-                  label="Point de repère"
+                  label={t('Point de repère')}
                   name="landmark"
                   optional
-                  placeholder="Ex. à côté de la pharmacie"
+                  placeholder={t('Ex. à côté de la pharmacie')}
                   value={form.landmark}
                   onChange={set('landmark')}
                 />
               </div>
             </div>
           )}
-          <Field label="Note pour la commande" name="note" optional>
+          <Field label={t('Note pour la commande')} name="note" optional>
             <textarea
               id="f-note"
               rows={3}
               value={form.note}
               onChange={set('note')}
-              placeholder="Ex. appeler avant de passer"
+              placeholder={t('Ex. appeler avant de passer')}
               className={cn(inputClass, 'h-auto py-3')}
             />
           </Field>
         </section>
 
         <section className={card}>
-          <h2 className="text-[22px] font-semibold">3. Paiement</h2>
+          <h2 className="text-[22px] font-semibold">
+            <T>{'3. Paiement'}</T>
+          </h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <Radio
               checked
               onSelect={() => {}}
-              title="Paiement à la livraison"
+              title={t('Paiement à la livraison')}
               text="En espèces à la réception"
             />
             <div className="text-muted flex min-h-[72px] items-center gap-3 rounded-2xl border border-dashed border-[#d4d4d8] px-4">
               <span>
-                <span className="block text-[15px] font-semibold">Carte bancaire</span>
-                <span className="block text-[13px]">Bientôt disponible</span>
+                <span className="block text-[15px] font-semibold">
+                  <T>{'Carte bancaire'}</T>
+                </span>
+                <span className="block text-[13px]">
+                  <T>{'Bientôt disponible'}</T>
+                </span>
               </span>
             </div>
           </div>
@@ -449,21 +493,25 @@ export function CheckoutForm() {
                 className="accent-brand-dark mt-0.5 size-5"
               />
               <span>
-                <strong>Créer un compte avec ces informations</strong>{' '}
-                <span className="text-muted">(facultatif)</span>
+                <strong>
+                  <T>{'Créer un compte avec ces informations'}</T>
+                </strong>{' '}
+                <span className="text-muted">
+                  <T>{'(facultatif)'}</T>
+                </span>
                 <span className="block text-[13px] text-[#555]">
-                  Pour suivre vos commandes et commander plus vite la prochaine fois.
+                  <T>{'Pour suivre vos commandes et commander plus vite la prochaine fois.'}</T>
                 </span>
               </span>
             </label>
             {createAccount && (
               <Field
                 className="max-w-sm"
-                label="Mot de passe"
+                label={t('Mot de passe')}
                 name="password"
                 type="password"
                 required
-                placeholder="8 caractères minimum"
+                placeholder={t('8 caractères minimum')}
                 value={form.password}
                 onChange={set('password')}
                 error={errors.password}
@@ -475,7 +523,9 @@ export function CheckoutForm() {
       </div>
 
       <aside className="border-line flex flex-[1_1_340px] flex-col gap-4 rounded-[14px] border bg-[#fafafa] p-7 lg:sticky lg:top-6">
-        <h2 className="text-[22px] font-semibold">Votre commande</h2>
+        <h2 className="text-[22px] font-semibold">
+          <T>{'Votre commande'}</T>
+        </h2>
         <ul className="flex flex-col gap-3">
           {items.map((i) => (
             <li key={i.variantId} className="flex justify-between gap-3 text-sm">
@@ -491,13 +541,13 @@ export function CheckoutForm() {
         </ul>
         <div className="flex gap-2">
           <label htmlFor="promo" className="sr-only">
-            Code promo
+            <T>{'Code promo'}</T>
           </label>
           <input
             id="promo"
             value={promo}
             onChange={(e) => setPromo(e.target.value.toUpperCase())}
-            placeholder="Code promo"
+            placeholder={t('Code promo')}
             className={cn(inputClass, 'h-11')}
           />
           <Button
@@ -507,35 +557,43 @@ export function CheckoutForm() {
             disabled={promo.trim().length < 2}
             className="h-11"
           >
-            Appliquer
+            <T>{'Appliquer'}</T>
           </Button>
         </div>
         {promoMsg && <p className="text-[13px] text-red-700">{promoMsg}</p>}
         <div className="bg-line h-px" />
         <div className="flex justify-between text-[15px] text-[#555]">
-          <span>Sous-total</span>
+          <span>
+            <T>{'Sous-total'}</T>
+          </span>
           <span>{formatDT(subtotal)}</span>
         </div>
         {promoApplied && (
           <div className="text-success flex justify-between text-[15px]">
-            <span>Remise {promoApplied.code}</span>
+            <span>
+              <T>{'Remise'}</T> {promoApplied.code}
+            </span>
             <span>− {formatDT(discount)}</span>
           </div>
         )}
         <div className="flex justify-between text-[15px] text-[#555]">
-          <span>Livraison</span>
+          <span>
+            <T>{'Livraison'}</T>
+          </span>
           <span>
             {shipping === null
               ? mode === 'domicile'
-                ? 'choisissez le gouvernorat'
+                ? t('choisissez le gouvernorat')
                 : '—'
               : shipping === 0
-                ? 'Gratuite'
+                ? t('Gratuite')
                 : formatDT(shipping)}
           </span>
         </div>
         <div className="font-display flex justify-between text-xl font-bold">
-          <span>Total</span>
+          <span>
+            <T>{'Total'}</T>
+          </span>
           <span>{formatDT(total)}</span>
         </div>
         <label className="flex cursor-pointer items-start gap-2.5 text-[13px] text-[#555]">
@@ -550,20 +608,26 @@ export function CheckoutForm() {
             className="accent-brand-dark mt-0.5 size-[18px]"
           />
           <span>
-            J’accepte les{' '}
+            <T>{'J’accepte les'}</T>{' '}
             <Link href="/infos/cgv" target="_blank" className="text-brand-dark underline">
-              conditions générales de vente
+              <T>{'conditions générales de vente'}</T>
             </Link>
           </span>
         </label>
         {errors.terms && <p className="text-[13px] text-red-700">{errors.terms}</p>}
         {error && <Alert>{error}</Alert>}
-        {unavailable && <Alert>Un article n’est plus disponible : retournez au panier.</Alert>}
+        {unavailable && (
+          <Alert>
+            <T>{'Un article n’est plus disponible : retournez au panier.'}</T>
+          </Alert>
+        )}
         <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
         <Button type="submit" size="lg" disabled={busy || unavailable}>
-          {busy ? 'Envoi en cours…' : 'Confirmer la commande'}
+          {busy ? t('Envoi en cours…') : t('Confirmer la commande')}
         </Button>
-        <p className="text-muted text-center text-xs">Nous vous appelons pour confirmer avant l’envoi.</p>
+        <p className="text-muted text-center text-xs">
+          <T>{'Nous vous appelons pour confirmer avant l’envoi.'}</T>
+        </p>
       </aside>
     </form>
   );

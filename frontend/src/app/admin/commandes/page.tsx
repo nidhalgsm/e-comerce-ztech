@@ -58,7 +58,7 @@ function Orders() {
   if (q) api.set('q', q);
   if (from) api.set('from', from);
   if (to) api.set('to', to);
-  const { data, error, loading } = useAdminData<Paged<Row>>(`/orders?${api.toString()}`);
+  const { data, error, loading } = useAdminData<Paged<Row>>(`/orders?${api.toString()}`, 'ztech:new-order');
 
   return (
     <>

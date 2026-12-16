@@ -4,6 +4,7 @@ import { db } from '../lib/supabase.js';
 import { HttpError, fromDb, parse } from '../lib/http.js';
 import { csvInts, csvList } from '../lib/validation.js';
 import { CARD_SELECT, fromSearchRow, fromTableRow } from '../lib/cards.js';
+import { accessoriesFor } from './extras.js';
 
 export const catalog = Router();
 
@@ -199,7 +200,7 @@ catalog.get('/products/:slug', async (req, res) => {
     .from('products')
     .select(
       `id, name, slug, short_description, description, specs, has_5g, status, warranty, seo_title, seo_description,
-       price_from, compare_at_from, total_stock, category_id,
+       price_from, compare_at_from, total_stock, category_id, compatible_with, rating_avg, rating_count,
        brand:brands(name, slug, logo_url), category:categories(name, slug),
        images:product_images(url, alt, position),
        variants:product_variants(id, sku, color_name, color_hex, storage_gb, ram_gb, price, compare_at_price, stock, is_default, is_active, position)`,
@@ -210,14 +211,24 @@ catalog.get('/products/:slug', async (req, res) => {
   if (error) fromDb(error);
   if (!p) throw new HttpError(404, 'Produit introuvable');
 
-  const { data: related } = await db
-    .from('products')
-    .select(CARD_SELECT)
-    .eq('category_id', p.category_id)
-    .neq('id', p.id)
-    .neq('status', 'hidden')
-    .order('sales_count', { ascending: false })
-    .limit(4);
+  const [{ data: related }, accessories, { data: reviews }] = await Promise.all([
+    db
+      .from('products')
+      .select(CARD_SELECT)
+      .eq('category_id', p.category_id)
+      .neq('id', p.id)
+      .neq('status', 'hidden')
+      .order('sales_count', { ascending: false })
+      .limit(4),
+    accessoriesFor(p.id).catch(() => []),
+    db
+      .from('product_reviews')
+      .select('id, author_name, rating, comment, reply, created_at')
+      .eq('product_id', p.id)
+      .eq('status', 'publie')
+      .order('created_at', { ascending: false })
+      .limit(10),
+  ]);
 
   res.json({
     ...p,
@@ -232,5 +243,8 @@ catalog.get('/products/:slug', async (req, res) => {
         available: p.status === 'active' && v.stock > 0,
       })),
     related: (related ?? []).map((r) => fromTableRow(r as never)),
+    accessories,
+    rating: p.rating_count ? { average: Number(p.rating_avg), count: p.rating_count } : null,
+    reviews: reviews ?? [],
   });
 });

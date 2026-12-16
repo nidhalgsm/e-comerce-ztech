@@ -73,7 +73,7 @@ function Kpi({
 
 export default function DashboardPage() {
   const { name, role } = useAdmin();
-  const { data, error } = useAdminData<Dashboard>('/dashboard');
+  const { data, error } = useAdminData<Dashboard>('/dashboard', ['ztech:new-order', 'ztech:new-message']);
 
   return (
     <>

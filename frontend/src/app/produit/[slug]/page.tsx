@@ -7,6 +7,10 @@ import { ProductGallery } from '@/components/product/product-gallery';
 import { BuyBox } from '@/components/product/buy-box';
 import { ProductGrid, StockBadge } from '@/components/product/product-card';
 import { SectionTitle } from '@/components/ui/section-title';
+import { RatingSummary, ReviewList } from '@/components/product/reviews';
+import { TrackViewItem } from '@/components/layout/analytics';
+import { T } from '@/lib/i18n/client';
+import { getT } from '@/lib/i18n/server';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -34,6 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProductPage({ params }: Props) {
+  const t = await getT();
   const { slug } = await params;
   const [p, settings] = await Promise.all([load(slug), getSettings().catch(() => null)]);
   const inStock = p.variants.some((v) => v.available);
@@ -47,6 +52,9 @@ export default async function ProductPage({ params }: Props) {
     image: p.images.map((i) => i.url),
     brand: p.brand ? { '@type': 'Brand', name: p.brand.name } : undefined,
     description: p.short_description ?? undefined,
+    aggregateRating: p.rating
+      ? { '@type': 'AggregateRating', ratingValue: p.rating.average, reviewCount: p.rating.count }
+      : undefined,
     offers: p.variants.map((v) => ({
       '@type': 'Offer',
       sku: v.sku ?? v.id,
@@ -62,6 +70,7 @@ export default async function ProductPage({ params }: Props) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
+      <TrackViewItem id={p.id} name={p.name} price={p.price_from === null ? null : Number(p.price_from)} />
       <Breadcrumb
         items={[
           ...(p.category ? [{ label: p.category.name, href: `/categorie/${p.category.slug}` }] : []),
@@ -86,23 +95,36 @@ export default async function ProductPage({ params }: Props) {
               </span>
             )}
             <h1 className="text-[34px] leading-tight font-bold tracking-tight lg:text-[40px]">{p.name}</h1>
+            <RatingSummary rating={p.rating} />
             {p.short_description && <p className="text-[#555]">{p.short_description}</p>}
-            {p.warranty && <p className="text-muted text-sm">Garantie {p.warranty}</p>}
+            {p.warranty && (
+              <p className="text-muted text-sm">
+                <T>{'Garantie'}</T> {p.warranty}
+              </p>
+            )}
+            {p.compatible_with?.length > 0 && (
+              <p className="text-sm text-[#555]">
+                <strong className="text-ink">
+                  <T>{'Compatible avec :'}</T>{' '}
+                </strong>
+                {p.compatible_with.join(', ')}
+              </p>
+            )}
           </div>
           <BuyBox product={p} settings={settings} />
           <ul className="grid grid-cols-2 gap-3 text-[13px] text-[#555]">
             {[
               {
                 icon: Truck,
-                title: 'Livraison',
+                title: t('Livraison'),
                 text:
                   shipping?.delay_grand_tunis && !shipping.delay_grand_tunis.startsWith('[')
                     ? `${shipping.delay_grand_tunis} (Grand Tunis)`
-                    : 'Partout en Tunisie',
+                    : t('Partout en Tunisie'),
               },
-              { icon: Wallet, title: 'Paiement', text: 'À la livraison' },
-              { icon: Store, title: 'Retrait en magasin', text: 'Gratuit' },
-              { icon: RotateCcw, title: 'Retour', text: 'Voir les conditions' },
+              { icon: Wallet, title: t('Paiement'), text: t('À la livraison') },
+              { icon: Store, title: t('Retrait en magasin'), text: t('Gratuit') },
+              { icon: RotateCcw, title: t('Retour'), text: t('Voir les conditions') },
             ].map(({ icon: Icon, title, text }) => (
               <li key={title} className="flex gap-3 rounded-[14px] border border-[#ececec] p-3.5">
                 <Icon className="text-brand-dark size-5 shrink-0" strokeWidth={1.8} />
@@ -120,12 +142,14 @@ export default async function ProductPage({ params }: Props) {
         <section className="grid gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           {specs.length > 0 && (
             <div className="flex flex-col gap-4">
-              <h2 className="text-[26px] font-semibold">Caractéristiques</h2>
+              <h2 className="text-[26px] font-semibold">
+                <T>{'Caractéristiques'}</T>
+              </h2>
               <table className="w-full text-[15px]">
                 <tbody>
                   {specs.map(([k, v]) => (
                     <tr key={k} className="border-b border-[#ececec]">
-                      <th scope="row" className="text-muted w-2/5 py-3.5 text-left font-medium">
+                      <th scope="row" className="text-muted w-2/5 py-3.5 text-start font-medium">
                         {k}
                       </th>
                       <td className="py-3.5">{v}</td>
@@ -137,17 +161,28 @@ export default async function ProductPage({ params }: Props) {
           )}
           {p.description && (
             <div className="flex flex-col gap-4">
-              <h2 className="text-[26px] font-semibold">Description</h2>
+              <h2 className="text-[26px] font-semibold">
+                <T>{'Description'}</T>
+              </h2>
               <div className="leading-relaxed whitespace-pre-line text-[#444]">{p.description}</div>
             </div>
           )}
         </section>
       )}
 
+      {p.accessories?.length > 0 && (
+        <section className="flex flex-col gap-6">
+          <SectionTitle title={t('Accessoires compatibles')} />
+          <ProductGrid products={p.accessories} />
+        </section>
+      )}
+
+      <ReviewList productId={p.id} initial={p.reviews ?? []} rating={p.rating ?? null} />
+
       {p.related.length > 0 && (
         <section className="flex flex-col gap-6">
           <SectionTitle
-            title="Vous aimerez aussi"
+            title={t('Vous aimerez aussi')}
             href={p.category ? `/categorie/${p.category.slug}` : undefined}
           />
           <ProductGrid products={p.related} />

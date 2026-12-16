@@ -4,9 +4,11 @@ import { useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Alert, Field, inputClass } from '@/components/ui/field';
+import { T, useT } from '@/lib/i18n/client';
 import { cn } from '@/lib/utils';
 
 export function ContactForm() {
+  const t = useT();
   const [state, setState] = useState<{
     ok?: boolean;
     msg?: string;
@@ -33,11 +35,11 @@ export function ContactForm() {
         }),
       });
       form.reset();
-      setState({ ok: true, msg: 'Message envoyé. Nous vous répondons rapidement.' });
+      setState({ ok: true, msg: t('Message envoyé. Nous vous répondons rapidement.') });
     } catch (err) {
       setState({
         ok: false,
-        msg: err instanceof ApiError ? err.message : 'Envoi impossible, réessayez',
+        msg: err instanceof ApiError ? err.message : t('Envoi impossible, réessayez'),
         errors: err instanceof ApiError ? (err.details as Record<string, string[]>) : undefined,
       });
     }
@@ -46,9 +48,9 @@ export function ContactForm() {
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Nom et prénom" name="name" autoComplete="name" />
+        <Field label={t('Nom et prénom')} name="name" autoComplete="name" />
         <Field
-          label="Téléphone"
+          label={t('Téléphone')}
           name="phone"
           type="tel"
           required
@@ -57,28 +59,36 @@ export function ContactForm() {
         />
       </div>
       <Field
-        label="E-mail"
+        label={t('E-mail')}
         name="email"
         type="email"
         optional
         autoComplete="email"
         error={state.errors?.email?.[0]}
       />
-      <Field label="Sujet" name="subject">
+      <Field label={t('Sujet')} name="subject">
         <select id="f-subject" name="subject" className={inputClass}>
-          <option>Question sur un produit</option>
-          <option>Ma commande</option>
-          <option>Garantie / retour</option>
-          <option>Autre</option>
+          <option>
+            <T>{'Question sur un produit'}</T>
+          </option>
+          <option>
+            <T>{'Ma commande'}</T>
+          </option>
+          <option>
+            <T>{'Garantie / retour'}</T>
+          </option>
+          <option>
+            <T>{'Autre'}</T>
+          </option>
         </select>
       </Field>
-      <Field label="Message" name="body" required error={state.errors?.body?.[0]}>
+      <Field label={t('Message')} name="body" required error={state.errors?.body?.[0]}>
         <textarea id="f-body" name="body" required rows={5} className={cn(inputClass, 'h-auto py-3')} />
       </Field>
       <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
       {state.msg && <Alert kind={state.ok ? 'success' : 'error'}>{state.msg}</Alert>}
       <Button type="submit" disabled={state.busy} className="self-start">
-        {state.busy ? 'Envoi…' : 'Envoyer le message'}
+        {state.busy ? t('Envoi…') : t('Envoyer le message')}
       </Button>
     </form>
   );

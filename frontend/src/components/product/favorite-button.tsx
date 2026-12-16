@@ -3,16 +3,18 @@
 import { Heart } from 'lucide-react';
 import { useFavorites } from '@/store/lists';
 import { useHydrated } from '@/lib/use-hydrated';
+import { useT } from '@/lib/i18n/client';
 import { cn } from '@/lib/utils';
 
 export function FavoriteButton({ productId, className }: { productId: string; className?: string }) {
+  const t = useT();
   const hydrated = useHydrated();
   const active = useFavorites((s) => s.ids.includes(productId)) && hydrated;
   const toggle = useFavorites((s) => s.toggle);
   return (
     <button
       type="button"
-      aria-label={active ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+      aria-label={active ? t('Retirer des favoris') : t('Ajouter aux favoris')}
       aria-pressed={active}
       onClick={() => toggle(productId)}
       className={cn(

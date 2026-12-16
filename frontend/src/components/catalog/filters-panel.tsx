@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { Filters } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { T, useT } from '@/lib/i18n/client';
 import { useQueryParams } from './use-query-params';
 
 function Group({
@@ -70,6 +71,7 @@ function Chip({ checked, onChange, label }: { checked: boolean; onChange: () => 
 
 /** Filtres (colonne de gauche sur ordinateur, panneau sur mobile). */
 export function FiltersPanel({ filters, hideBrands }: { filters: Filters; hideBrands?: boolean }) {
+  const t = useT();
   const { params, list, update, toggleInList } = useQueryParams();
   const [min, setMin] = useState(params.get('min') ?? '');
   const [max, setMax] = useState(params.get('max') ?? '');
@@ -77,7 +79,7 @@ export function FiltersPanel({ filters, hideBrands }: { filters: Filters; hideBr
 
   return (
     <div>
-      <Group title="Prix (DT)">
+      <Group title={t('Prix (DT)')}>
         <form
           className="flex items-center gap-2"
           onSubmit={(e) => {
@@ -86,39 +88,39 @@ export function FiltersPanel({ filters, hideBrands }: { filters: Filters; hideBr
           }}
         >
           <label className="sr-only" htmlFor="pmin">
-            Prix minimum
+            <T>{'Prix minimum'}</T>
           </label>
           <input
             id="pmin"
             inputMode="numeric"
             value={min}
             onChange={(e) => setMin(e.target.value.replace(/[^\d]/g, ''))}
-            placeholder={filters.price.min ? String(Math.floor(filters.price.min)) : 'Min'}
+            placeholder={filters.price.min ? String(Math.floor(filters.price.min)) : t('Min')}
             className="h-[42px] w-full min-w-0 rounded-[10px] border border-[#d4d4d8] px-3 text-sm"
           />
           <span aria-hidden="true">–</span>
           <label className="sr-only" htmlFor="pmax">
-            Prix maximum
+            <T>{'Prix maximum'}</T>
           </label>
           <input
             id="pmax"
             inputMode="numeric"
             value={max}
             onChange={(e) => setMax(e.target.value.replace(/[^\d]/g, ''))}
-            placeholder={filters.price.max ? String(Math.ceil(filters.price.max)) : 'Max'}
+            placeholder={filters.price.max ? String(Math.ceil(filters.price.max)) : t('Max')}
             className="h-[42px] w-full min-w-0 rounded-[10px] border border-[#d4d4d8] px-3 text-sm"
           />
           <button
             type="submit"
             className="bg-ink h-[42px] rounded-[10px] px-3 text-sm font-semibold text-white"
           >
-            OK
+            <T>{'OK'}</T>
           </button>
         </form>
       </Group>
 
       {!hideBrands && filters.brands.length > 0 && (
-        <Group title="Marque">
+        <Group title={t('Marque')}>
           {filters.brands.map((b) => (
             <Check
               key={b.slug}
@@ -132,7 +134,7 @@ export function FiltersPanel({ filters, hideBrands }: { filters: Filters; hideBr
       )}
 
       {filters.storage.length > 0 && (
-        <Group title="Stockage">
+        <Group title={t('Stockage')}>
           <div className="flex flex-wrap gap-2">
             {filters.storage.map((s) => (
               <Chip
@@ -147,7 +149,7 @@ export function FiltersPanel({ filters, hideBrands }: { filters: Filters; hideBr
       )}
 
       {filters.ram.length > 0 && (
-        <Group title="Mémoire RAM">
+        <Group title={t('Mémoire RAM')}>
           <div className="flex flex-wrap gap-2">
             {filters.ram.map((r) => (
               <Chip
@@ -162,7 +164,7 @@ export function FiltersPanel({ filters, hideBrands }: { filters: Filters; hideBr
       )}
 
       {filters.colors.length > 0 && (
-        <Group title="Couleur">
+        <Group title={t('Couleur')}>
           <div className="flex flex-wrap gap-1">
             {filters.colors.map((c) => {
               const on = has('colors', c.name);
@@ -190,9 +192,9 @@ export function FiltersPanel({ filters, hideBrands }: { filters: Filters; hideBr
         </Group>
       )}
 
-      <Group title="Disponibilité">
+      <Group title={t('Disponibilité')}>
         <Check
-          label="En stock"
+          label={t('En stock')}
           count={filters.in_stock}
           checked={params.get('availability') === 'en_stock'}
           onChange={() =>
@@ -200,7 +202,7 @@ export function FiltersPanel({ filters, hideBrands }: { filters: Filters; hideBr
           }
         />
         <Check
-          label="En arrivage"
+          label={t('En arrivage')}
           count={filters.arriving}
           checked={params.get('availability') === 'en_arrivage'}
           onChange={() =>
@@ -209,7 +211,7 @@ export function FiltersPanel({ filters, hideBrands }: { filters: Filters; hideBr
         />
       </Group>
 
-      <Group title="Réseau" open={false}>
+      <Group title={t('Réseau')} open={false}>
         <Check
           label="5G"
           checked={params.get('network') === '5g'}
@@ -222,9 +224,9 @@ export function FiltersPanel({ filters, hideBrands }: { filters: Filters; hideBr
         />
       </Group>
 
-      <Group title="Promotions" open={false}>
+      <Group title={t('Promotions')} open={false}>
         <Check
-          label="Seulement les promos"
+          label={t('Seulement les promos')}
           checked={params.get('promo') === '1'}
           onChange={() => update({ promo: params.get('promo') === '1' ? null : '1' })}
         />

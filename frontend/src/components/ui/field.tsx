@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils';
+import { T } from '@/lib/i18n/client';
 
 export const inputClass =
   'h-12 w-full rounded-[10px] border border-[#d4d4d8] bg-white px-3.5 text-[15px] outline-none focus:border-ink aria-[invalid=true]:border-red-600';
@@ -25,7 +26,12 @@ export function Field({
       <label htmlFor={id} className="text-sm font-medium">
         {label}
         {required && <span className="text-brand-dark"> *</span>}
-        {optional && <span className="text-muted font-normal"> (facultatif)</span>}
+        {optional && (
+          <span className="text-muted font-normal">
+            {' '}
+            <T>{'(facultatif)'}</T>
+          </span>
+        )}
       </label>
       {children ?? (
         <input

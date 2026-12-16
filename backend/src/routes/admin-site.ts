@@ -154,6 +154,7 @@ const settingSchemas = {
     address: z.string().max(300),
     hours: z.string().max(200),
     map_url: z.url().nullable().optional(),
+    map_query: z.string().max(300).nullable().optional(),
   }),
   shipping: z.object({
     default_fee: z.number().min(0),
@@ -171,8 +172,20 @@ const settingSchemas = {
     facebook: z.url().nullable().optional(),
     instagram: z.url().nullable().optional(),
     tiktok: z.url().nullable().optional(),
+    youtube: z.url().nullable().optional(),
   }),
   home: z.object({ slider_autoplay_seconds: z.number().int().min(2).max(30) }),
+  invoice: z.object({
+    legal_name: z.string().max(120).optional(),
+    tax_id: z.string().max(40).optional(),
+    rc: z.string().max(40).optional(),
+    address: z.string().max(300).optional(),
+    phone: z.string().max(40).optional(),
+    email: z.string().max(120).optional(),
+    vat_rate: z.number().min(0).max(30),
+    stamp_duty: z.number().min(0).max(10),
+    footer: z.string().max(300).optional(),
+  }),
 } as const;
 
 adminSite.get('/settings', async (_req, res) => {

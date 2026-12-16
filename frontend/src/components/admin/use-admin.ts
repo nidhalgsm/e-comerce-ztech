@@ -33,7 +33,8 @@ export function useAdmin() {
 export const errorText = (e: unknown) => (e instanceof ApiError ? e.message : 'Erreur inattendue, réessayez');
 
 /** Charge une ressource du back-office et permet de la recharger. */
-export function useAdminData<T>(path: string | null) {
+/** `refreshOn` : événement temps réel qui recharge la ressource (« ztech:new-order », « ztech:new-message »). */
+export function useAdminData<T>(path: string | null, refreshOn?: string | string[]) {
   const { call } = useAdmin();
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState('');
@@ -60,6 +61,13 @@ export function useAdminData<T>(path: string | null) {
   }, [path, call, tick]);
 
   const reload = useCallback(() => setTick((t) => t + 1), []);
+  const events = [refreshOn ?? []].flat().join('|');
+  useEffect(() => {
+    if (!events) return;
+    const list = events.split('|');
+    list.forEach((e) => window.addEventListener(e, reload));
+    return () => list.forEach((e) => window.removeEventListener(e, reload));
+  }, [events, reload]);
   return { data, setData, error, loading, reload };
 }
 

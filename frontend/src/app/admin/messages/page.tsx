@@ -26,7 +26,10 @@ export default function MessagesPage() {
   const [page, setPage] = useState(1);
   const qs = new URLSearchParams({ page: String(page), perPage: '20' });
   if (status) qs.set('status', status);
-  const { data, setData, error } = useAdminData<Paged<Message>>(`/messages?${qs.toString()}`);
+  const { data, setData, error } = useAdminData<Paged<Message>>(
+    `/messages?${qs.toString()}`,
+    'ztech:new-message',
+  );
 
   const mark = async (m: Message, next: Message['status']) => {
     try {

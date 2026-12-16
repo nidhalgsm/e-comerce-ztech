@@ -6,10 +6,12 @@ import { usePathname } from 'next/navigation';
 import { ChevronDown, ChevronRight, Menu, X } from 'lucide-react';
 import type { Category } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { T, useT } from '@/lib/i18n/client';
 import { CategoryIcon } from './category-icon';
 
 /** Bouton « Toutes les catégories » + panneau (ordinateur) ou tiroir (mobile). */
 export function MegaMenu({ categories }: { categories: Category[] }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -46,8 +48,12 @@ export function MegaMenu({ categories }: { categories: Category[] }) {
         className="bg-brand-dark hover:bg-brand-darker flex h-[52px] items-center gap-2.5 px-5 text-sm font-bold text-white"
       >
         <Menu className="size-5" />
-        <span className="hidden sm:inline">Toutes les catégories</span>
-        <span className="sm:hidden">Catégories</span>
+        <span className="hidden sm:inline">
+          <T>{'Toutes les catégories'}</T>
+        </span>
+        <span className="sm:hidden">
+          <T>{'Catégories'}</T>
+        </span>
         <ChevronDown className={cn('size-4 transition-transform', open && 'rotate-180')} />
       </button>
 
@@ -56,11 +62,11 @@ export function MegaMenu({ categories }: { categories: Category[] }) {
           {/* Ordinateur */}
           <div
             id="mega-menu"
-            className="border-line border-t-brand-dark text-ink absolute top-[52px] left-0 hidden w-[min(1232px,calc(100vw-48px))] overflow-hidden rounded-b-2xl border border-t-[3px] bg-white shadow-2xl lg:flex"
+            className="border-line border-t-brand-dark text-ink absolute top-[52px] start-0 hidden w-[min(1232px,calc(100vw-48px))] overflow-hidden rounded-b-2xl border border-t-[3px] bg-white shadow-2xl lg:flex"
           >
             <nav
-              aria-label="Catégories"
-              className="border-line w-[290px] shrink-0 border-r bg-[#fafafa] p-2.5"
+              aria-label={t('Catégories')}
+              className="border-line w-[290px] shrink-0 border-e bg-[#fafafa] p-2.5"
             >
               {categories.map((c, i) => (
                 <Link
@@ -87,7 +93,7 @@ export function MegaMenu({ categories }: { categories: Category[] }) {
                 href="/promos"
                 className="text-brand-dark mt-1 flex min-h-[46px] items-center gap-3 rounded-xl px-3 text-sm font-semibold hover:bg-white"
               >
-                Promos →
+                <T>{'Promos →'}</T>
               </Link>
             </nav>
             {current && (
@@ -97,7 +103,7 @@ export function MegaMenu({ categories }: { categories: Category[] }) {
                     {current.name}
                   </Link>
                   <Link href={`/categorie/${current.slug}`} className="text-brand-dark text-sm font-semibold">
-                    Tout voir →
+                    <T>{'Tout voir →'}</T>
                   </Link>
                 </div>
                 {current.children?.length ? (
@@ -114,7 +120,9 @@ export function MegaMenu({ categories }: { categories: Category[] }) {
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-muted text-sm">Découvrez toute la sélection {current.name}.</p>
+                  <p className="text-muted text-sm">
+                    <T>{'Découvrez toute la sélection'}</T> {current.name}.
+                  </p>
                 )}
               </div>
             )}
@@ -124,14 +132,16 @@ export function MegaMenu({ categories }: { categories: Category[] }) {
           <div className="fixed inset-0 z-50 bg-black/45 lg:hidden" onClick={() => setOpen(false)} />
           <div
             role="dialog"
-            aria-label="Catégories"
-            className="text-ink fixed inset-y-0 left-0 z-50 flex w-[min(360px,88vw)] flex-col bg-white lg:hidden"
+            aria-label={t('Catégories')}
+            className="text-ink fixed inset-y-0 start-0 z-50 flex w-[min(360px,88vw)] flex-col bg-white lg:hidden"
           >
             <div className="border-line flex items-center justify-between border-b px-4 py-3">
-              <span className="font-display text-lg font-semibold">Catégories</span>
+              <span className="font-display text-lg font-semibold">
+                <T>{'Catégories'}</T>
+              </span>
               <button
                 type="button"
-                aria-label="Fermer"
+                aria-label={t('Fermer')}
                 onClick={() => setOpen(false)}
                 className="grid size-11 place-items-center"
               >
@@ -164,7 +174,7 @@ export function MegaMenu({ categories }: { categories: Category[] }) {
                     ) : null}
                   </div>
                   {expanded === c.id && (
-                    <ul className="pb-2 pl-10">
+                    <ul className="pb-2 ps-10">
                       {c.children?.map((s) => (
                         <li key={s.id}>
                           <Link

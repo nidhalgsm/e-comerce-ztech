@@ -5,6 +5,8 @@ import { HttpError, fromDb, parse } from '../lib/http.js';
 import { optionalText, tnPhone } from '../lib/validation.js';
 import { requireAuth } from '../lib/auth.js';
 import { CARD_SELECT, fromTableRow } from '../lib/cards.js';
+import { buildInvoice } from '../lib/invoice.js';
+import { orderOfUser, reviewBody, reviewableItems, saveReview } from '../lib/reviews.js';
 
 /** Espace client (compte facultatif). Toutes les routes exigent un jeton Supabase. */
 export const account = Router();
@@ -139,6 +141,27 @@ account.get('/orders/:number', async (req, res) => {
   if (error) fromDb(error);
   if (!data) throw new HttpError(404, 'Commande introuvable');
   res.json(data);
+});
+
+/** Facture PDF d’une commande du client (dès la confirmation). */
+account.get('/orders/:number/invoice', async (req, res) => {
+  const order = await orderOfUser(req.params.number, req.user!.id);
+  const { pdf, number } = await buildInvoice(order.id);
+  res
+    .type('application/pdf')
+    .setHeader('Content-Disposition', `attachment; filename="Facture-${number}.pdf"`)
+    .send(pdf);
+});
+
+// ---------- Avis (commandes livrées) ----------
+account.get('/orders/:number/reviews', async (req, res) => {
+  res.json(await reviewableItems(await orderOfUser(req.params.number, req.user!.id)));
+});
+
+account.post('/orders/:number/reviews', async (req, res) => {
+  const body = parse(reviewBody, req.body);
+  await saveReview(await orderOfUser(req.params.number, req.user!.id), body, req.user!.id);
+  res.status(201).json({ ok: true, message: 'Merci ! Votre avis sera publié après vérification.' });
 });
 
 // ---------- Favoris ----------

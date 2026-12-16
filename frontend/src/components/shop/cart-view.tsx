@@ -9,9 +9,11 @@ import { formatDT } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
 import { Alert } from '@/components/ui/field';
 import { PhonePlaceholder } from '@/components/ui/phone-placeholder';
+import { T, useT } from '@/lib/i18n/client';
 import { useCartCheck } from './use-cart-check';
 
 export function CartView() {
+  const t = useT();
   const hydrated = useHydrated();
   const { items, setQuantity, remove } = useCart();
   const { lines, adjusted } = useCartCheck();
@@ -21,10 +23,14 @@ export function CartView() {
   if (!items.length) {
     return (
       <div className="border-line flex flex-col items-center gap-3.5 rounded-[14px] border px-6 py-16 text-center">
-        <h2 className="text-2xl font-semibold">Votre panier est vide</h2>
-        <p className="text-[#555]">Parcourez nos smartphones et accessoires pour trouver votre bonheur.</p>
+        <h2 className="text-2xl font-semibold">
+          <T>{'Votre panier est vide'}</T>
+        </h2>
+        <p className="text-[#555]">
+          <T>{'Parcourez nos smartphones et accessoires pour trouver votre bonheur.'}</T>
+        </p>
         <Link href="/categorie/smartphones" className={buttonVariants()}>
-          Voir les smartphones
+          <T>{'Voir les smartphones'}</T>
         </Link>
       </div>
     );
@@ -38,12 +44,16 @@ export function CartView() {
 
   return (
     <div className="flex flex-wrap items-start gap-8">
-      <section aria-label="Articles" className="flex min-w-0 flex-[999_1_560px] flex-col">
+      <section aria-label={t('Articles')} className="flex min-w-0 flex-[999_1_560px] flex-col">
         {unavailable.length > 0 && (
-          <Alert>Certains articles ne sont plus disponibles : retirez-les pour continuer.</Alert>
+          <Alert>
+            <T>{'Certains articles ne sont plus disponibles : retirez-les pour continuer.'}</T>
+          </Alert>
         )}
         {adjusted.length > 0 && (
-          <Alert kind="info">Quantité ajustée au stock disponible — {adjusted.join(' ; ')}.</Alert>
+          <Alert kind="info">
+            <T>{'Quantité ajustée au stock disponible —'}</T> {adjusted.join(' ; ')}.
+          </Alert>
         )}
         {items.map((i) => {
           const l = lines[i.variantId];
@@ -70,13 +80,13 @@ export function CartView() {
                 </Link>
                 {i.variantLabel && <span className="text-muted text-sm">{i.variantLabel}</span>}
                 <span className={`text-[13px] font-medium ${off ? 'text-red-700' : 'text-success'}`}>
-                  {off ? (l?.reason ?? 'Indisponible') : 'En stock'}
+                  {off ? (l?.reason ?? t('Indisponible')) : t('En stock')}
                 </span>
               </div>
               <div className="flex h-[46px] items-center rounded-xl border border-[#ddd]">
                 <button
                   type="button"
-                  aria-label="Diminuer la quantité"
+                  aria-label={t('Diminuer la quantité')}
                   disabled={off || i.quantity <= 1}
                   onClick={() => setQuantity(i.variantId, i.quantity - 1)}
                   className="grid h-full w-11 place-items-center disabled:opacity-40"
@@ -86,7 +96,7 @@ export function CartView() {
                 <span className="min-w-6 text-center font-semibold">{i.quantity}</span>
                 <button
                   type="button"
-                  aria-label="Augmenter la quantité"
+                  aria-label={t('Augmenter la quantité')}
                   disabled={off || i.quantity >= max}
                   onClick={() => setQuantity(i.variantId, i.quantity + 1)}
                   className="grid h-full w-11 place-items-center disabled:opacity-40"
@@ -94,7 +104,7 @@ export function CartView() {
                   <Plus className="size-4" />
                 </button>
               </div>
-              <div className="font-display w-32 text-right text-xl font-bold">
+              <div className="font-display w-32 text-end text-xl font-bold">
                 {formatDT(i.price * i.quantity)}
               </div>
               <button
@@ -109,40 +119,56 @@ export function CartView() {
           );
         })}
         <Link href="/" className="text-brand-dark mt-5 flex min-h-11 items-center self-start font-semibold">
-          ← Continuer mes achats
+          <T>{'← Continuer mes achats'}</T>
         </Link>
       </section>
 
       <aside className="border-line flex flex-[1_1_340px] flex-col gap-4 rounded-[14px] border bg-[#fafafa] p-7 lg:sticky lg:top-6">
-        <h2 className="text-[22px] font-semibold">Récapitulatif</h2>
+        <h2 className="text-[22px] font-semibold">
+          <T>{'Récapitulatif'}</T>
+        </h2>
         <div className="flex justify-between text-[15px] text-[#555]">
           <span>
-            Sous-total ({count} article{count > 1 ? 's' : ''})
+            <T>{'Sous-total ('}</T>
+            {count} <T>{'article'}</T>
+            {count > 1 ? 's' : ''})
           </span>
           <span>{formatDT(subtotal)}</span>
         </div>
         <div className="flex justify-between text-[15px] text-[#555]">
-          <span>Livraison</span>
-          <span>calculée à l’étape suivante</span>
+          <span>
+            <T>{'Livraison'}</T>
+          </span>
+          <span>
+            <T>{'calculée à l’étape suivante'}</T>
+          </span>
         </div>
         <div className="bg-line h-px" />
         <div className="font-display flex justify-between text-lg font-bold">
-          <span>Total</span>
+          <span>
+            <T>{'Total'}</T>
+          </span>
           <span>{formatDT(subtotal)}</span>
         </div>
         {unavailable.length ? (
           <span className={buttonVariants({ className: 'pointer-events-none opacity-50' })}>
-            Passer la commande
+            <T>{'Passer la commande'}</T>
           </span>
         ) : (
           <Link href="/commande" className={buttonVariants({ size: 'lg' })}>
-            Passer la commande
+            <T>{'Passer la commande'}</T>
           </Link>
         )}
         <ul className="flex flex-col gap-2 text-[13px] text-[#555]">
-          <li>✓ Sans création de compte</li>
-          <li>✓ Paiement à la livraison</li>
-          <li>✓ Livraison dans les 24 gouvernorats</li>
+          <li>
+            <T>{'✓ Sans création de compte'}</T>
+          </li>
+          <li>
+            <T>{'✓ Paiement à la livraison'}</T>
+          </li>
+          <li>
+            <T>{'✓ Livraison dans les 24 gouvernorats'}</T>
+          </li>
         </ul>
       </aside>
     </div>

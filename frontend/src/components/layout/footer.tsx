@@ -1,9 +1,12 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { CreditCard, Headphones, Mail, MapPin, Phone, ShieldCheck, Truck } from 'lucide-react';
+import { CreditCard, Headphones, Mail, MapPin, Navigation, Phone, ShieldCheck, Truck } from 'lucide-react';
 import type { Settings } from '@/lib/types';
-import { SocialIcon } from '@/components/ui/social-icons';
+import { SocialLinks } from '@/components/ui/social-icons';
+import { mapLinks } from '@/lib/utils';
 import { NewsletterForm } from './newsletter-form';
+import { T } from '@/lib/i18n/client';
+import { getT } from '@/lib/i18n/server';
 
 const real = (v?: string | null) => (v && !v.startsWith('[') ? v : null);
 
@@ -23,20 +26,25 @@ function FooterTitle({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function Footer({ settings }: { settings: Settings | null }) {
+export async function Footer({ settings }: { settings: Settings | null }) {
+  const t = await getT();
   const s = settings?.store ?? {};
-  const social = settings?.social ?? {};
+  const map = mapLinks(s);
   return (
     <footer>
-      <section aria-label="Nos engagements" className="border-brand-dark bg-ink border-b-[3px]">
+      <section aria-label={t('Nos engagements')} className="border-brand-dark bg-ink border-b-[3px]">
         <div className="container-site grid grid-cols-2 gap-7 py-11 md:grid-cols-4">
           {trust.map(({ icon: Icon, title, text }) => (
             <div key={title} className="flex flex-col items-center gap-3 text-center">
               <span className="bg-ink-soft grid size-[60px] place-items-center rounded-full">
                 <Icon className="size-6 text-white" strokeWidth={1.8} />
               </span>
-              <span className="text-[13px] font-bold tracking-wider text-white">{title}</span>
-              <span className="text-[13px] text-[#d4d4d8]">{text}</span>
+              <span className="text-[13px] font-bold tracking-wider text-white">
+                <T>{title}</T>
+              </span>
+              <span className="text-[13px] text-[#d4d4d8]">
+                <T>{text}</T>
+              </span>
             </div>
           ))}
         </div>
@@ -53,32 +61,23 @@ export function Footer({ settings }: { settings: Settings | null }) {
               className="h-[34px] w-auto self-start"
             />
             <p className="leading-relaxed">
-              Smartphones et accessoires, neufs et garantis, livrés partout en Tunisie.
+              <T>{'Smartphones et accessoires, neufs et garantis, livrés partout en Tunisie.'}</T>
             </p>
-            <div className="flex gap-2.5">
-              {(['facebook', 'instagram', 'tiktok'] as const).map((n) =>
-                social[n] ? (
-                  <a
-                    key={n}
-                    href={social[n]!}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={n}
-                    className="border-line text-ink hover:border-ink grid size-11 place-items-center rounded-full border"
-                  >
-                    <SocialIcon name={n} className="size-[18px]" />
-                  </a>
-                ) : null,
-              )}
-            </div>
+            <SocialLinks settings={settings} />
           </div>
           <div>
-            <FooterTitle>NEWSLETTER</FooterTitle>
-            <p className="mb-3.5 leading-relaxed">Recevez nos offres et nouveautés avant tout le monde.</p>
+            <FooterTitle>
+              <T>{'NEWSLETTER'}</T>
+            </FooterTitle>
+            <p className="mb-3.5 leading-relaxed">
+              <T>{'Recevez nos offres et nouveautés avant tout le monde.'}</T>
+            </p>
             <NewsletterForm />
           </div>
           <div>
-            <FooterTitle>SUPPORT</FooterTitle>
+            <FooterTitle>
+              <T>{'SUPPORT'}</T>
+            </FooterTitle>
             <ul className="flex flex-col gap-3">
               {[
                 { icon: MapPin, value: real(s.address) },
@@ -104,66 +103,82 @@ export function Footer({ settings }: { settings: Settings | null }) {
                     )}
                   </li>
                 ))}
-              {real(s.hours) && <li className="pl-11">{s.hours}</li>}
+              {real(s.hours) && <li className="ps-11">{s.hours}</li>}
+              {map && (
+                <li>
+                  <a
+                    href={map.directions}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-brand-dark inline-flex items-center gap-2 ps-11 font-semibold hover:underline"
+                  >
+                    <Navigation className="size-4" /> <T>{'Itinéraire vers le magasin'}</T>
+                  </a>
+                </li>
+              )}
             </ul>
           </div>
           <div className="grid grid-cols-2 gap-6">
             <div>
-              <FooterTitle>ESPACE CLIENT</FooterTitle>
+              <FooterTitle>
+                <T>{'ESPACE CLIENT'}</T>
+              </FooterTitle>
               <ul className="flex flex-col gap-3">
                 <li>
                   <Link href="/compte" className="hover:text-brand-dark">
-                    Mon compte
+                    <T>{'Mon compte'}</T>
                   </Link>
                 </li>
                 <li>
                   <Link href="/compte?onglet=commandes" className="hover:text-brand-dark">
-                    Mes commandes
+                    <T>{'Mes commandes'}</T>
                   </Link>
                 </li>
                 <li>
                   <Link href="/panier" className="hover:text-brand-dark">
-                    Panier
+                    <T>{'Panier'}</T>
                   </Link>
                 </li>
                 <li>
                   <Link href="/favoris" className="hover:text-brand-dark">
-                    Favoris
+                    <T>{'Favoris'}</T>
                   </Link>
                 </li>
                 <li>
                   <Link href="/comparateur" className="hover:text-brand-dark">
-                    Comparateur
+                    <T>{'Comparateur'}</T>
                   </Link>
                 </li>
               </ul>
             </div>
             <div>
-              <FooterTitle>INFOS</FooterTitle>
+              <FooterTitle>
+                <T>{'INFOS'}</T>
+              </FooterTitle>
               <ul className="flex flex-col gap-3">
                 <li>
                   <Link href="/infos/livraison-retours" className="hover:text-brand-dark">
-                    Livraison &amp; retours
+                    <T>{'Livraison & retours'}</T>
                   </Link>
                 </li>
                 <li>
                   <Link href="/infos/garantie" className="hover:text-brand-dark">
-                    Garantie
+                    <T>{'Garantie'}</T>
                   </Link>
                 </li>
                 <li>
                   <Link href="/infos/cgv" className="hover:text-brand-dark">
-                    CGV
+                    <T>{'CGV'}</T>
                   </Link>
                 </li>
                 <li>
                   <Link href="/infos/confidentialite" className="hover:text-brand-dark">
-                    Confidentialité
+                    <T>{'Confidentialité'}</T>
                   </Link>
                 </li>
                 <li>
                   <Link href="/aide" className="hover:text-brand-dark">
-                    Aide &amp; contact
+                    <T>{'Aide & contact'}</T>
                   </Link>
                 </li>
               </ul>
@@ -172,8 +187,12 @@ export function Footer({ settings }: { settings: Settings | null }) {
         </div>
         <div className="border-line border-t">
           <div className="container-site text-muted flex flex-wrap justify-between gap-2 py-[18px] text-[13px]">
-            <span>© {new Date().getFullYear()} Z.TECH. Tous droits réservés.</span>
-            <span>Paiement à la livraison · Carte bancaire bientôt</span>
+            <span>
+              © {new Date().getFullYear()} <T>{'Z.TECH. Tous droits réservés.'}</T>
+            </span>
+            <span>
+              <T>{'Paiement à la livraison · Carte bancaire bientôt'}</T>
+            </span>
           </div>
         </div>
       </div>

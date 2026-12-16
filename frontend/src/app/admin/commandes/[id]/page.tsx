@@ -1,7 +1,7 @@
 'use client';
 
 import { use, useState } from 'react';
-import { MessageCircle, Phone, Printer } from 'lucide-react';
+import { FileDown, MessageCircle, Phone, Printer } from 'lucide-react';
 import { formatDT } from '@/lib/utils';
 import { API_URL } from '@/lib/api';
 import { errorText, useAdmin, useAdminData } from '@/components/admin/use-admin';
@@ -145,6 +145,22 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
     }
   };
 
+  const invoice = async () => {
+    const w = window.open('', '_blank');
+    try {
+      const res = await fetch(`${API_URL}/admin/orders/${order.id}/invoice`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? 'Facture impossible');
+      const url = URL.createObjectURL(await res.blob());
+      if (w) w.location.href = url;
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (e) {
+      w?.close();
+      toast(e instanceof Error && e.message ? e.message : 'Facture impossible', 'error');
+    }
+  };
+
   return (
     <>
       <PageHeader
@@ -162,6 +178,11 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
         <Button variant="outline" size="sm" onClick={print}>
           <Printer className="size-4" /> Bon de livraison
         </Button>
+        {!closed && (
+          <Button variant="outline" size="sm" onClick={invoice}>
+            <FileDown className="size-4" /> Facture PDF
+          </Button>
+        )}
       </PageHeader>
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">

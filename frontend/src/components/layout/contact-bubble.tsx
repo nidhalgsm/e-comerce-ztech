@@ -5,12 +5,14 @@ import { MessageSquareText, MessagesSquare, Phone, X } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import type { Settings } from '@/lib/types';
 import { whatsappLink } from '@/lib/utils';
+import { T, useT } from '@/lib/i18n/client';
 import { SocialIcon } from '@/components/ui/social-icons';
 
 type View = 'menu' | 'chat' | 'sent';
 
 /** Bulle de contact (bas à droite) : WhatsApp, appel, message direct. */
 export function ContactBubble({ settings }: { settings: Settings | null }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>('menu');
   const [error, setError] = useState('');
@@ -19,7 +21,7 @@ export function ContactBubble({ settings }: { settings: Settings | null }) {
   const store = settings?.store ?? {};
   const wa = whatsappLink(
     store.whatsapp?.startsWith('[') ? '' : store.whatsapp,
-    'Bonjour Z.TECH, j’ai une question :',
+    t('Bonjour Z.TECH, j’ai une question :'),
   );
   const phone = store.phone && !store.phone.startsWith('[') ? store.phone : null;
 
@@ -40,36 +42,38 @@ export function ContactBubble({ settings }: { settings: Settings | null }) {
       });
       setView('sent');
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Envoi impossible, réessayez');
+      setError(err instanceof ApiError ? err.message : t('Envoi impossible, réessayez'));
     } finally {
       setBusy(false);
     }
   };
 
   const option =
-    'flex min-h-[60px] w-full items-center gap-3 rounded-xl border border-line bg-white px-3.5 text-left hover:border-ink';
+    'flex min-h-[60px] w-full items-center gap-3 rounded-xl border border-line bg-white px-3.5 text-start hover:border-ink';
 
   return (
-    <div className="fixed right-6 bottom-6 z-[60] flex flex-col items-end gap-3.5 max-sm:right-4 max-sm:bottom-4">
+    <div className="fixed end-6 bottom-6 z-[60] flex flex-col items-end gap-3.5 max-sm:end-4 max-sm:bottom-4">
       {open && (
         <div
           role="dialog"
-          aria-label="Nous contacter"
+          aria-label={t('Nous contacter')}
           className="w-[330px] max-w-[calc(100vw-32px)] overflow-hidden rounded-[18px] bg-white shadow-2xl"
         >
           <div className="bg-ink flex items-start gap-3 px-[18px] pt-[18px] pb-4 text-white">
             <div className="flex-1">
-              <p className="font-display text-lg font-semibold">Besoin d’aide ?</p>
+              <p className="font-display text-lg font-semibold">
+                <T>{'Besoin d’aide ?'}</T>
+              </p>
               <p className="mt-1 text-[13px] leading-snug text-[#d4d4d8]">
-                Un conseiller Z.TECH vous répond.
+                <T>{'Un conseiller Z.TECH vous répond.'}</T>
                 {store.hours && !store.hours.startsWith('[') ? ` ${store.hours}` : ''}
               </p>
             </div>
             <button
               type="button"
-              aria-label="Fermer"
+              aria-label={t('Fermer')}
               onClick={() => setOpen(false)}
-              className="-mt-1.5 -mr-1.5 grid size-9 place-items-center rounded-lg"
+              className="-mt-1.5 -me-1.5 grid size-9 place-items-center rounded-lg"
             >
               <X className="size-5" />
             </button>
@@ -84,7 +88,9 @@ export function ContactBubble({ settings }: { settings: Settings | null }) {
                   </span>
                   <span>
                     <span className="block text-[15px] font-semibold">WhatsApp</span>
-                    <span className="text-muted block text-xs">Réponse rapide sur votre téléphone</span>
+                    <span className="text-muted block text-xs">
+                      <T>{'Réponse rapide sur votre téléphone'}</T>
+                    </span>
                   </span>
                 </a>
               )}
@@ -94,7 +100,9 @@ export function ContactBubble({ settings }: { settings: Settings | null }) {
                     <Phone className="size-[19px]" />
                   </span>
                   <span>
-                    <span className="block text-[15px] font-semibold">Appeler</span>
+                    <span className="block text-[15px] font-semibold">
+                      <T>{'Appeler'}</T>
+                    </span>
                     <span className="text-muted block text-xs">{phone}</span>
                   </span>
                 </a>
@@ -104,8 +112,12 @@ export function ContactBubble({ settings }: { settings: Settings | null }) {
                   <MessagesSquare className="size-[19px]" />
                 </span>
                 <span>
-                  <span className="block text-[15px] font-semibold">Écrire ici</span>
-                  <span className="text-muted block text-xs">Message direct sur le site</span>
+                  <span className="block text-[15px] font-semibold">
+                    <T>{'Écrire ici'}</T>
+                  </span>
+                  <span className="text-muted block text-xs">
+                    <T>{'Message direct sur le site'}</T>
+                  </span>
                 </span>
               </button>
             </div>
@@ -114,28 +126,28 @@ export function ContactBubble({ settings }: { settings: Settings | null }) {
           {view === 'chat' && (
             <form onSubmit={send} className="flex flex-col gap-2.5 p-3.5">
               <p className="max-w-[85%] self-start rounded-[14px_14px_14px_4px] bg-[#f4f4f5] px-3 py-2.5 text-sm">
-                Bonjour ! Comment pouvons-nous vous aider ?
+                <T>{'Bonjour ! Comment pouvons-nous vous aider ?'}</T>
               </p>
               <label htmlFor="cb-phone" className="sr-only">
-                Téléphone
+                <T>{'Téléphone'}</T>
               </label>
               <input
                 id="cb-phone"
                 name="phone"
                 type="tel"
                 required
-                placeholder="Votre téléphone (pour vous répondre)"
+                placeholder={t('Votre téléphone (pour vous répondre)')}
                 className="focus:border-ink h-11 rounded-[10px] border border-[#d4d4d8] px-3 text-sm outline-none"
               />
               <label htmlFor="cb-body" className="sr-only">
-                Message
+                <T>{'Message'}</T>
               </label>
               <textarea
                 id="cb-body"
                 name="body"
                 required
                 rows={3}
-                placeholder="Votre message…"
+                placeholder={t('Votre message…')}
                 className="focus:border-ink resize-none rounded-[10px] border border-[#d4d4d8] px-3 py-2.5 text-sm outline-none"
               />
               <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
@@ -150,14 +162,14 @@ export function ContactBubble({ settings }: { settings: Settings | null }) {
                   onClick={() => setView('menu')}
                   className="h-11 rounded-[10px] border border-[#d4d4d8] px-3.5 text-sm font-semibold"
                 >
-                  Retour
+                  <T>{'Retour'}</T>
                 </button>
                 <button
                   type="submit"
                   disabled={busy}
                   className="bg-brand-dark h-11 flex-1 rounded-[10px] text-sm font-semibold text-white disabled:opacity-60"
                 >
-                  {busy ? 'Envoi…' : 'Envoyer'}
+                  {busy ? t('Envoi…') : t('Envoyer')}
                 </button>
               </div>
             </form>
@@ -165,14 +177,18 @@ export function ContactBubble({ settings }: { settings: Settings | null }) {
 
           {view === 'sent' && (
             <div role="status" className="flex flex-col items-start gap-2.5 px-[18px] py-[22px]">
-              <p className="text-[15px] font-semibold">Message envoyé ✓</p>
-              <p className="text-sm text-[#555]">Nous vous répondons par téléphone ou WhatsApp.</p>
+              <p className="text-[15px] font-semibold">
+                <T>{'Message envoyé ✓'}</T>
+              </p>
+              <p className="text-sm text-[#555]">
+                <T>{'Nous vous répondons par téléphone ou WhatsApp.'}</T>
+              </p>
               <button
                 type="button"
                 onClick={() => setView('menu')}
                 className="h-11 rounded-[10px] border border-[#d4d4d8] px-3.5 text-sm font-semibold"
               >
-                Retour
+                <T>{'Retour'}</T>
               </button>
             </div>
           )}
@@ -180,7 +196,7 @@ export function ContactBubble({ settings }: { settings: Settings | null }) {
       )}
       <button
         type="button"
-        aria-label={open ? 'Fermer le contact' : 'Nous contacter'}
+        aria-label={open ? t('Fermer le contact') : t('Nous contacter')}
         aria-expanded={open}
         onClick={() => {
           setOpen((o) => !o);

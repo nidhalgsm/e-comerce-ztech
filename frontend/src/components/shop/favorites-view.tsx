@@ -9,9 +9,11 @@ import { useFavorites } from '@/store/lists';
 import { useHydrated } from '@/lib/use-hydrated';
 import { useAuth } from '@/components/auth/auth-provider';
 import { ProductGrid } from '@/components/product/product-card';
+import { T, useT } from '@/lib/i18n/client';
 import { buttonVariants } from '@/components/ui/button';
 
 export function FavoritesView() {
+  const t = useT();
   const hydrated = useHydrated();
   const ids = useFavorites((s) => s.ids);
   const { session } = useAuth();
@@ -36,10 +38,13 @@ export function FavoritesView() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[36px] font-bold tracking-tight">Mes favoris</h1>
+          <h1 className="text-[36px] font-bold tracking-tight">
+            <T>{'Mes favoris'}</T>
+          </h1>
           <p className="mt-1.5 text-[#555]">
-            {products.length} produit{products.length > 1 ? 's' : ''} ·{' '}
-            {session ? 'enregistrés dans votre compte' : 'gardés sur cet appareil'}
+            {products.length} <T>{'produit'}</T>
+            {products.length > 1 ? 's' : ''} ·{' '}
+            {session ? t('enregistrés dans votre compte') : t('gardés sur cet appareil')}
           </p>
         </div>
         {!session && (
@@ -47,7 +52,7 @@ export function FavoritesView() {
             href="/connexion?retour=/favoris"
             className="text-brand-dark flex min-h-11 items-center font-semibold"
           >
-            Se connecter pour les retrouver partout
+            <T>{'Se connecter pour les retrouver partout'}</T>
           </Link>
         )}
       </div>
@@ -58,10 +63,14 @@ export function FavoritesView() {
           <span className="bg-brand-soft grid size-16 place-items-center rounded-full">
             <Heart className="text-brand-dark size-6" />
           </span>
-          <h2 className="text-2xl font-semibold">Aucun favori pour l’instant</h2>
-          <p className="text-[#555]">Touchez le cœur sur un produit pour le retrouver ici.</p>
+          <h2 className="text-2xl font-semibold">
+            <T>{'Aucun favori pour l’instant'}</T>
+          </h2>
+          <p className="text-[#555]">
+            <T>{'Touchez le cœur sur un produit pour le retrouver ici.'}</T>
+          </p>
           <Link href="/categorie/smartphones" className={buttonVariants()}>
-            Voir les smartphones
+            <T>{'Voir les smartphones'}</T>
           </Link>
         </div>
       )}

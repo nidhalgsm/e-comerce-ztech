@@ -1,0 +1,51 @@
+# Tests Playwright du parcours d’achat sur le site en ligne (sans passer de vraie commande).
+# Lancés après chaque mise à jour de main (le temps que Vercel déploie), chaque matin et à la demande.
+name: Tests du parcours d’achat
+
+on:
+  workflow_run:
+    workflows: ['Vérification du code']
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '17 6 * * *' # chaque jour vers 7 h (heure de Tunis)
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Adresse du site à tester
+        default: https://ztech-mu-ochre.vercel.app
+
+jobs:
+  e2e:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      E2E_BASE_URL: ${{ inputs.url || vars.E2E_BASE_URL || 'https://ztech-mu-ochre.vercel.app' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Attendre le déploiement Vercel et réveiller l’API
+        if: ${{ github.event_name == 'workflow_run' }}
+        run: |
+          sleep 180
+          curl -s -o /dev/null --max-time 90 https://ztech-api-qm6o.onrender.com/api/health || true
+      - run: pnpm exec playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: rapport-playwright
+          path: frontend/playwright-report
+          retention-days: 14

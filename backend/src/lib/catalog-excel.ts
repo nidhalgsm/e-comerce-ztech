@@ -72,6 +72,12 @@ export const COLUMNS = [
   { key: 'featured', header: 'Mis en avant', width: 12, note: 'oui / non : affiché sur l’accueil' },
   { key: 'status', header: 'Statut', width: 13, note: 'En ligne / En arrivage / Masqué (En ligne si vide)' },
   { key: 'warranty', header: 'Garantie', width: 12, note: 'Ex. 1 an' },
+  {
+    key: 'compatible',
+    header: 'Compatible avec',
+    width: 30,
+    note: 'Accessoires : modèles de téléphones séparés par | (ex. Galaxy A56 | Galaxy A36). L’accessoire s’affiche sur leur fiche.',
+  },
 ] as const;
 
 type Key = (typeof COLUMNS)[number]['key'];
@@ -258,6 +264,7 @@ export interface ParsedProduct {
   is_featured: boolean;
   status: 'active' | 'arriving' | 'hidden';
   warranty: string | null;
+  compatible_with: string[];
   variants: ParsedVariant[];
 }
 export interface Issue {
@@ -405,7 +412,10 @@ export async function parseCatalog(buffer: Buffer, categories: CategoryRef[]) {
     const catRaw = get('category');
     const leaf = catRaw.split(/[›>/]/).pop() ?? catRaw;
     const categoryId =
-      byCategory.get(norm(catRaw)) ?? byCategory.get(slugify(catRaw)) ?? byCategory.get(norm(leaf)) ?? byCategory.get(slugify(leaf));
+      byCategory.get(norm(catRaw)) ??
+      byCategory.get(slugify(catRaw)) ??
+      byCategory.get(norm(leaf)) ??
+      byCategory.get(slugify(leaf));
     if (!catRaw) return void errors.push({ row: r, message: 'Catégorie manquante' });
     if (!categoryId)
       return void errors.push({
@@ -444,6 +454,14 @@ export async function parseCatalog(buffer: Buffer, categories: CategoryRef[]) {
       is_featured: yes(get('featured')),
       status: status ?? 'active',
       warranty: get('warranty').slice(0, 100) || null,
+      compatible_with: [
+        ...new Set(
+          get('compatible')
+            .split(/[|\n,;]/)
+            .map((s) => s.trim().slice(0, 60))
+            .filter((s) => s.length >= 2),
+        ),
+      ].slice(0, 40),
       variants: [variant],
     });
   });

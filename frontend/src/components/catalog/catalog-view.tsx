@@ -9,6 +9,8 @@ import { PhonePlaceholder } from '@/components/ui/phone-placeholder';
 import { buttonVariants } from '@/components/ui/button';
 import { CatalogToolbar } from './catalog-toolbar';
 import { FiltersPanel } from './filters-panel';
+import { T } from '@/lib/i18n/client';
+import { getT } from '@/lib/i18n/server';
 
 type SP = Record<string, string | string[] | undefined>;
 
@@ -48,7 +50,8 @@ function pageHref(sp: SP, page: number) {
   return `?${p.toString()}`;
 }
 
-function Pagination({ page, pages, sp }: { page: number; pages: number; sp: SP }) {
+async function Pagination({ page, pages, sp }: { page: number; pages: number; sp: SP }) {
+  const t = await getT();
   if (pages < 2) return null;
   const around = [...new Set([1, page - 1, page, page + 1, pages])]
     .filter((n) => n >= 1 && n <= pages)
@@ -56,9 +59,9 @@ function Pagination({ page, pages, sp }: { page: number; pages: number; sp: SP }
   const cell =
     'grid h-11 min-w-11 place-items-center rounded-xl border border-[#ddd] px-2 text-sm font-semibold';
   return (
-    <nav aria-label="Pagination" className="flex flex-wrap justify-center gap-2 pt-4">
+    <nav aria-label={t('Pagination')} className="flex flex-wrap justify-center gap-2 pt-4">
       {page > 1 && (
-        <Link href={pageHref(sp, page - 1)} aria-label="Page précédente" className={cell}>
+        <Link href={pageHref(sp, page - 1)} aria-label={t('Page précédente')} className={cell}>
           ‹
         </Link>
       )}
@@ -75,7 +78,7 @@ function Pagination({ page, pages, sp }: { page: number; pages: number; sp: SP }
         </span>
       ))}
       {page < pages && (
-        <Link href={pageHref(sp, page + 1)} aria-label="Page suivante" className={cell}>
+        <Link href={pageHref(sp, page + 1)} aria-label={t('Page suivante')} className={cell}>
           ›
         </Link>
       )}
@@ -83,7 +86,7 @@ function Pagination({ page, pages, sp }: { page: number; pages: number; sp: SP }
   );
 }
 
-function ListRow({ p }: { p: ProductList['items'][number] }) {
+async function ListRow({ p }: { p: ProductList['items'][number] }) {
   const pct = discountPercent(p.price, p.compareAt);
   return (
     <article className="flex flex-wrap items-center gap-5 rounded-[14px] border border-[#ececec] p-3.5">
@@ -106,13 +109,13 @@ function ListRow({ p }: { p: ProductList['items'][number] }) {
         <StockBadge status={p.status} inStock={p.inStock} className="self-start" />
       </div>
       <div className="flex flex-col items-end gap-2.5">
-        <div className="text-right">
+        <div className="text-end">
           {pct && <div className="text-muted text-[13px] line-through">{formatDT(p.compareAt)}</div>}
           <div className="font-display text-brand-dark text-[22px] font-bold">{formatDT(p.price)}</div>
         </div>
         <div className="flex gap-2">
           <Link href={`/produit/${p.slug}`} className={buttonVariants({ size: 'sm' })}>
-            Choisir
+            <T>{'Choisir'}</T>
           </Link>
           <FavoriteButton productId={p.id} />
         </div>
@@ -122,7 +125,7 @@ function ListRow({ p }: { p: ProductList['items'][number] }) {
 }
 
 /** Page catalogue commune : catégorie, recherche, marque, promos. */
-export function CatalogView({
+export async function CatalogView({
   data,
   filters,
   sp,
@@ -133,6 +136,7 @@ export function CatalogView({
   sp: SP;
   hideBrands?: boolean;
 }) {
+  const t = await getT();
   const view = sp.view === 'liste' ? 'liste' : 'grille';
   const key = JSON.stringify(sp);
   return (
@@ -142,10 +146,12 @@ export function CatalogView({
       </Suspense>
       <div className="flex items-start gap-6">
         <aside
-          aria-label="Filtres"
+          aria-label={t('Filtres')}
           className="hidden w-[280px] shrink-0 overflow-hidden rounded-[14px] border border-[#ececec] lg:block"
         >
-          <p className="font-display px-5 py-4 text-lg font-semibold">Filtrer par</p>
+          <p className="font-display px-5 py-4 text-lg font-semibold">
+            <T>{'Filtrer par'}</T>
+          </p>
           <Suspense>
             <FiltersPanel key={key} filters={filters} hideBrands={hideBrands} />
           </Suspense>
@@ -153,12 +159,14 @@ export function CatalogView({
         <div className="flex min-w-0 flex-1 flex-col gap-4">
           {data.items.length === 0 ? (
             <div className="border-line flex flex-col items-center gap-3 rounded-[14px] border px-6 py-16 text-center">
-              <p className="font-display text-xl font-semibold">Aucun produit ne correspond</p>
+              <p className="font-display text-xl font-semibold">
+                <T>{'Aucun produit ne correspond'}</T>
+              </p>
               <p className="text-sm text-[#555]">
-                Retirez un filtre ou essayez un mot plus général, par exemple « Samsung ».
+                <T>{'Retirez un filtre ou essayez un mot plus général, par exemple « Samsung ».'}</T>
               </p>
               <Link href="?" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-                Effacer les filtres
+                <T>{'Effacer les filtres'}</T>
               </Link>
             </div>
           ) : view === 'liste' ? (
@@ -177,11 +185,12 @@ export function CatalogView({
   );
 }
 
-export function Breadcrumb({ items }: { items: { label: string; href?: string }[] }) {
+export async function Breadcrumb({ items }: { items: { label: string; href?: string }[] }) {
+  const t = await getT();
   return (
-    <nav aria-label="Fil d’Ariane" className="text-muted flex flex-wrap gap-2 text-[13px]">
+    <nav aria-label={t('Fil d’Ariane')} className="text-muted flex flex-wrap gap-2 text-[13px]">
       <Link href="/" className="hover:text-ink">
-        Accueil
+        <T>{'Accueil'}</T>
       </Link>
       {items.map((it) => (
         <span key={it.label} className="flex gap-2">

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import type { Filters } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { FiltersPanel } from './filters-panel';
+import { T, useT } from '@/lib/i18n/client';
 import { useQueryParams } from './use-query-params';
 
 const FILTER_KEYS = ['brands', 'storage', 'ram', 'colors', 'availability', 'network', 'promo', 'min', 'max'];
@@ -19,6 +20,7 @@ export function CatalogToolbar({
   filters: Filters;
   hideBrands?: boolean;
 }) {
+  const t = useT();
   const { params, list, update, pending } = useQueryParams();
   const [sheet, setSheet] = useState(false);
   const view = params.get('view') === 'liste' ? 'liste' : 'grille';
@@ -44,12 +46,12 @@ export function CatalogToolbar({
   ];
   if (params.get('availability'))
     chips.push({
-      label: params.get('availability') === 'en_stock' ? 'En stock' : 'En arrivage',
+      label: params.get('availability') === 'en_stock' ? t('En stock') : t('En arrivage'),
       remove: () => update({ availability: null }),
     });
   if (params.get('network'))
     chips.push({ label: params.get('network')!.toUpperCase(), remove: () => update({ network: null }) });
-  if (params.get('promo')) chips.push({ label: 'Promos', remove: () => update({ promo: null }) });
+  if (params.get('promo')) chips.push({ label: t('Promos'), remove: () => update({ promo: null }) });
   if (params.get('min') || params.get('max'))
     chips.push({
       label: `${params.get('min') ?? 0} – ${params.get('max') ?? '…'} DT`,
@@ -62,32 +64,48 @@ export function CatalogToolbar({
     <div className={cn('flex flex-col gap-3', pending && 'opacity-70')}>
       <div className="flex flex-wrap items-center gap-3">
         <span className="bg-ink flex h-9 items-center rounded-full px-3.5 text-[13px] font-semibold text-white">
-          {total} produit{total > 1 ? 's' : ''}
+          {total} <T>{'produit'}</T>
+          {total > 1 ? 's' : ''}
         </span>
         <button
           type="button"
           onClick={() => setSheet(true)}
           className="border-ink flex h-11 items-center gap-2 rounded-[10px] border px-4 text-sm font-semibold lg:hidden"
         >
-          <SlidersHorizontal className="size-[18px]" /> Filtres{activeCount ? ` (${activeCount})` : ''}
+          <SlidersHorizontal className="size-[18px]" /> <T>{'Filtres'}</T>
+          {activeCount ? ` (${activeCount})` : ''}
         </button>
-        <div className="ml-auto flex flex-wrap items-center gap-2.5">
+        <div className="ms-auto flex flex-wrap items-center gap-2.5">
           <label className="flex items-center gap-2 text-sm">
-            <span className="max-sm:sr-only">Trier par</span>
+            <span className="max-sm:sr-only">
+              <T>{'Trier par'}</T>
+            </span>
             <select
               value={params.get('sort') ?? 'pertinence'}
               onChange={(e) => update({ sort: e.target.value === 'pertinence' ? null : e.target.value })}
               className="h-11 rounded-[10px] border border-[#d4d4d8] bg-white px-3"
             >
-              <option value="pertinence">Pertinence</option>
-              <option value="prix_asc">Prix croissant</option>
-              <option value="prix_desc">Prix décroissant</option>
-              <option value="nouveautes">Nouveautés</option>
-              <option value="ventes">Meilleures ventes</option>
+              <option value="pertinence">
+                <T>{'Pertinence'}</T>
+              </option>
+              <option value="prix_asc">
+                <T>{'Prix croissant'}</T>
+              </option>
+              <option value="prix_desc">
+                <T>{'Prix décroissant'}</T>
+              </option>
+              <option value="nouveautes">
+                <T>{'Nouveautés'}</T>
+              </option>
+              <option value="ventes">
+                <T>{'Meilleures ventes'}</T>
+              </option>
             </select>
           </label>
           <label className="hidden items-center gap-2 text-sm sm:flex">
-            <span>Par page</span>
+            <span>
+              <T>{'Par page'}</T>
+            </span>
             <select
               value={params.get('perPage') ?? '12'}
               onChange={(e) => update({ perPage: e.target.value === '12' ? null : e.target.value })}
@@ -100,12 +118,12 @@ export function CatalogToolbar({
           </label>
           <div
             role="group"
-            aria-label="Affichage"
+            aria-label={t('Affichage')}
             className="hidden overflow-hidden rounded-[10px] border border-[#d4d4d8] sm:flex"
           >
             <button
               type="button"
-              aria-label="Grille"
+              aria-label={t('Grille')}
               aria-pressed={view === 'grille'}
               onClick={() => update({ view: null }, false)}
               className={cn(
@@ -117,7 +135,7 @@ export function CatalogToolbar({
             </button>
             <button
               type="button"
-              aria-label="Liste"
+              aria-label={t('Liste')}
               aria-pressed={view === 'liste'}
               onClick={() => update({ view: 'liste' }, false)}
               className={cn(
@@ -135,7 +153,7 @@ export function CatalogToolbar({
           {chips.map((c) => (
             <span
               key={c.label}
-              className="bg-brand-soft text-brand-darker flex h-9 items-center gap-1 rounded-full pr-1 pl-3.5 text-[13px] font-medium"
+              className="bg-brand-soft text-brand-darker flex h-9 items-center gap-1 rounded-full pe-1 ps-3.5 text-[13px] font-medium"
             >
               {c.label}
               <button
@@ -153,7 +171,7 @@ export function CatalogToolbar({
             onClick={() => update(Object.fromEntries(FILTER_KEYS.map((k) => [k, null])))}
             className="text-brand-dark min-h-9 px-2 text-[13px] font-semibold"
           >
-            Tout effacer
+            <T>{'Tout effacer'}</T>
           </button>
         </div>
       )}
@@ -163,14 +181,16 @@ export function CatalogToolbar({
           <div className="absolute inset-0 bg-black/45" onClick={() => setSheet(false)} />
           <div
             role="dialog"
-            aria-label="Filtres"
+            aria-label={t('Filtres')}
             className="absolute inset-x-0 top-[12vh] bottom-0 flex flex-col rounded-t-3xl bg-white"
           >
             <div className="flex items-center justify-between px-5 pt-3">
-              <span className="font-display text-xl font-semibold">Filtres</span>
+              <span className="font-display text-xl font-semibold">
+                <T>{'Filtres'}</T>
+              </span>
               <button
                 type="button"
-                aria-label="Fermer"
+                aria-label={t('Fermer')}
                 onClick={() => setSheet(false)}
                 className="grid size-11 place-items-center"
               >
@@ -186,7 +206,8 @@ export function CatalogToolbar({
                 onClick={() => setSheet(false)}
                 className="bg-brand-dark h-12 w-full rounded-[10px] font-semibold text-white"
               >
-                Voir {total} produit{total > 1 ? 's' : ''}
+                <T>{'Voir'}</T> {total} <T>{'produit'}</T>
+                {total > 1 ? 's' : ''}
               </button>
             </div>
           </div>

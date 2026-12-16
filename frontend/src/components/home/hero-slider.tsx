@@ -5,10 +5,12 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import type { Slide } from '@/lib/types';
+import { T, useT } from '@/lib/i18n/client';
 import { cn } from '@/lib/utils';
 
 /** Slider de l’accueil : 1 à 6 slides (photo ou vidéo) gérées dans le back-office. */
 export function HeroSlider({ slides, seconds = 5 }: { slides: Slide[]; seconds?: number }) {
+  const t = useT();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const n = slides.length;
@@ -18,20 +20,24 @@ export function HeroSlider({ slides, seconds = 5 }: { slides: Slide[]; seconds?:
     if (paused || n < 2) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) return;
-    const t = setInterval(() => setIndex((i) => (i + 1) % n), seconds * 1000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setIndex((i) => (i + 1) % n), seconds * 1000);
+    return () => clearInterval(timer);
   }, [paused, n, seconds]);
 
   if (!n) {
     return (
       <div className="bg-surface text-muted grid aspect-[16/7] w-full place-items-center rounded-2xl text-sm">
-        Ajoutez des slides dans le back-office
+        <T>{'Ajoutez des slides dans le back-office'}</T>
       </div>
     );
   }
 
   return (
-    <section aria-roledescription="carrousel" aria-label="Offres à la une" className="flex flex-col gap-3">
+    <section
+      aria-roledescription="carrousel"
+      aria-label={t('Offres à la une')}
+      className="flex flex-col gap-3"
+    >
       <div
         className="bg-surface relative aspect-[4/5] w-full overflow-hidden rounded-2xl sm:aspect-[16/7]"
         onMouseEnter={() => setPaused(true)}
@@ -75,7 +81,7 @@ export function HeroSlider({ slides, seconds = 5 }: { slides: Slide[]; seconds?:
               {s.link_url ? (
                 <Link
                   href={s.link_url}
-                  aria-label={s.alt ?? 'Voir l’offre'}
+                  aria-label={s.alt ?? t('Voir l’offre')}
                   tabIndex={i === index ? 0 : -1}
                   className="block size-full"
                 >
@@ -91,17 +97,17 @@ export function HeroSlider({ slides, seconds = 5 }: { slides: Slide[]; seconds?:
           <>
             <button
               type="button"
-              aria-label="Slide précédente"
+              aria-label={t('Slide précédente')}
               onClick={() => go(index - 1)}
-              className="absolute top-1/2 left-4 grid size-12 -translate-y-1/2 place-items-center rounded-full bg-white shadow-md max-sm:hidden"
+              className="absolute top-1/2 start-4 grid size-12 -translate-y-1/2 place-items-center rounded-full bg-white shadow-md max-sm:hidden"
             >
               <ChevronLeft className="size-5" />
             </button>
             <button
               type="button"
-              aria-label="Slide suivante"
+              aria-label={t('Slide suivante')}
               onClick={() => go(index + 1)}
-              className="absolute top-1/2 right-4 grid size-12 -translate-y-1/2 place-items-center rounded-full bg-white shadow-md max-sm:hidden"
+              className="absolute top-1/2 end-4 grid size-12 -translate-y-1/2 place-items-center rounded-full bg-white shadow-md max-sm:hidden"
             >
               <ChevronRight className="size-5" />
             </button>
@@ -112,7 +118,7 @@ export function HeroSlider({ slides, seconds = 5 }: { slides: Slide[]; seconds?:
         <div className="flex items-center justify-center gap-1">
           <button
             type="button"
-            aria-label={paused ? 'Relancer le défilement' : 'Mettre le défilement en pause'}
+            aria-label={paused ? t('Relancer le défilement') : t('Mettre le défilement en pause')}
             onClick={() => setPaused((p) => !p)}
             className="grid size-11 place-items-center"
           >
@@ -122,7 +128,7 @@ export function HeroSlider({ slides, seconds = 5 }: { slides: Slide[]; seconds?:
             <button
               key={s.id}
               type="button"
-              aria-label={`Slide ${i + 1}${i === index ? ', affichée' : ''}`}
+              aria-label={`Slide ${i + 1}${i === index ? t(', affichée') : ''}`}
               onClick={() => go(i)}
               className="grid h-11 w-11 place-items-center"
             >

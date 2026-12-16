@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
+import { Sentry } from '../instrument.js';
 
 export class HttpError extends Error {
   constructor(
@@ -21,6 +22,9 @@ export function fromDb(error: { code?: string; message: string } | null): never 
     throw new HttpError(409, 'Élément lié introuvable, ou encore utilisé ailleurs');
   if (error?.code === '23514' || error?.code === '22P02') throw new HttpError(400, 'Valeur invalide');
   console.error('Erreur base de données :', error);
+  Sentry.captureException(new Error(`Base de données : ${error?.message ?? 'erreur inconnue'}`), {
+    extra: { code: error?.code },
+  });
   throw new HttpError(500, 'Erreur du serveur, réessayez dans un instant');
 }
 
@@ -47,6 +51,7 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     return;
   }
   console.error(err);
+  Sentry.captureException(err);
   res.status(500).json({ error: 'Erreur du serveur' });
 }
 

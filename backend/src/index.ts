@@ -1,3 +1,4 @@
+import './instrument.js';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -10,6 +11,7 @@ import { shop } from './routes/shop.js';
 import { content } from './routes/content.js';
 import { account } from './routes/account.js';
 import { admin } from './routes/admin.js';
+import { extras } from './routes/extras.js';
 
 const app = express();
 
@@ -60,19 +62,18 @@ app.get(['/', '/api'], (_req, res) => {
  */
 app.get('/api/health', async (_req, res) => {
   const { error } = await db.from('settings').select('key').limit(1);
-  res
-    .status(error ? 503 : 200)
-    .json({
-      ok: !error,
-      db: error ? 'indisponible' : 'ok',
-      service: 'ztech-api',
-      time: new Date().toISOString(),
-    });
+  res.status(error ? 503 : 200).json({
+    ok: !error,
+    db: error ? 'indisponible' : 'ok',
+    service: 'ztech-api',
+    time: new Date().toISOString(),
+  });
 });
 
 app.use('/api', catalog);
 app.use('/api', shop);
 app.use('/api', content);
+app.use('/api', extras);
 app.use('/api/me', account);
 app.use('/api/admin', admin);
 

@@ -41,3 +41,36 @@ Chaque `git push` sur `main` redéploie automatiquement le site (Vercel) et l’
 ## Photos
 
 Les images envoyées ou importées par lien sont converties en WebP et réduites (produit 1200 px, slide 1920 px, bannière 1400 px, catégorie 800 px, marque 400 px) avant d’être stockées dans Supabase Storage. Les vidéos du slider sont stockées telles quelles (25 Mo maximum).
+
+## Base de données : migration 6 (16/12/2026)
+
+`supabase/migrations/20261216000006_ameliorations.sql` à exécuter une fois dans Supabase › SQL Editor
+**avant** de déployer l'API : alertes de stock, avis clients, accessoires compatibles, factures.
+
+## Variables ajoutées
+
+| Où | Variable | Rôle |
+| --- | --- | --- |
+| Render | `RESEND_API_KEY` | Envoi des e-mails (commandes, alertes de stock) |
+| Render | `SHOP_NOTIFY_EMAIL` | E-mail de la boutique qui reçoit les alertes |
+| Render | `SENTRY_DSN` | Erreurs de l'API dans Sentry (facultatif) |
+| Vercel | `NEXT_PUBLIC_GA_ID` | Google Analytics 4, ex. `G-XXXXXXX` (facultatif) |
+| Vercel | `NEXT_PUBLIC_SENTRY_DSN` | Erreurs du site dans Sentry (facultatif) |
+
+Sans domaine vérifié chez Resend, les e-mails ne partent que vers l'adresse du compte Resend
+(alertes de la boutique). Les e-mails aux clients fonctionneront après l'ajout du domaine (ztech.tn).
+
+## GitHub Actions
+
+- **Vérification du code** : TypeScript, ESLint et build à chaque `git push`.
+- **Tests du parcours d'achat** : Playwright sur le site en ligne, chaque matin et après chaque push
+  (aucune vraie commande n'est passée).
+- **Sauvegarde de la base** : chaque dimanche, export SQL chiffré gardé 90 jours.
+  Secrets à créer dans GitHub › Settings › Secrets and variables › Actions :
+  `SUPABASE_DB_URL` (Supabase › Connect › Session pooler) et `BACKUP_PASSPHRASE` (phrase à garder).
+
+## Langue
+
+Le site existe en français et en arabe (bouton « العربية » en haut). Le choix est gardé dans un cookie.
+Les textes de l'interface sont dans `frontend/src/lib/i18n/ar.ts` ; les fiches produits restent en français.
+Le back-office reste en français.

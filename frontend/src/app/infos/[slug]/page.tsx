@@ -5,6 +5,8 @@ import { api, ApiError } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { Markdown } from '@/lib/markdown';
 import { Breadcrumb } from '@/components/catalog/catalog-view';
+import { T } from '@/lib/i18n/client';
+import { getT } from '@/lib/i18n/server';
 
 const PAGES = [
   ['livraison-retours', 'Livraison & retours'],
@@ -36,6 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function InfoPage({ params }: Props) {
+  const t = await getT();
   const { slug } = await params;
   const page = await load(slug);
   return (
@@ -43,7 +46,7 @@ export default async function InfoPage({ params }: Props) {
       <Breadcrumb items={[{ label: page.title }]} />
       <div className="flex flex-wrap items-start gap-12">
         <nav
-          aria-label="Pages d’information"
+          aria-label={t('Pages d’information')}
           className="border-line flex w-full flex-col gap-1 rounded-[14px] border p-3 sm:w-[260px]"
         >
           {PAGES.map(([s, label]) => (
@@ -56,18 +59,18 @@ export default async function InfoPage({ params }: Props) {
                 s === slug ? 'bg-brand-soft text-brand-darker font-semibold' : 'hover:bg-surface',
               )}
             >
-              {label}
+              <T>{label}</T>
             </Link>
           ))}
           <Link href="/aide" className="text-brand-dark flex min-h-12 items-center px-3.5 font-semibold">
-            Une question ? Contactez-nous
+            <T>{'Une question ? Contactez-nous'}</T>
           </Link>
         </nav>
         <article className="flex max-w-3xl min-w-0 flex-1 flex-col gap-5">
           <div>
             <h1 className="text-[38px] font-bold tracking-tight">{page.title}</h1>
             <p className="text-muted mt-2 text-sm">
-              Dernière mise à jour :{' '}
+              <T>{'Dernière mise à jour :'}</T>{' '}
               {new Date(page.updated_at).toLocaleDateString('fr-TN', {
                 day: 'numeric',
                 month: 'long',

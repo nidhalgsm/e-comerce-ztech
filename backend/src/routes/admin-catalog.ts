@@ -30,6 +30,7 @@ const productBody = z.object({
   is_new: z.boolean().optional(),
   is_featured: z.boolean().optional(),
   warranty: nullableText(100),
+  compatible_with: z.array(z.string().trim().min(2).max(60)).max(40).optional(),
   seo_title: nullableText(70),
   seo_description: nullableText(170),
 });
@@ -374,15 +375,13 @@ adminCatalog.post(
     if (!Buffer.isBuffer(req.body) || !req.body.length) throw new HttpError(400, 'Aucune image reçue');
     const img = await optimizeImage(req.body, purpose);
     const url = await storeImage(img.buffer, purpose, name);
-    res
-      .status(201)
-      .json({
-        url,
-        width: img.width,
-        height: img.height,
-        bytes: img.buffer.length,
-        originalBytes: img.originalBytes,
-      });
+    res.status(201).json({
+      url,
+      width: img.width,
+      height: img.height,
+      bytes: img.buffer.length,
+      originalBytes: img.originalBytes,
+    });
   },
 );
 
@@ -395,15 +394,13 @@ adminCatalog.post('/media/import', async (req, res) => {
   const src = await downloadImage(b.url);
   const img = await optimizeImage(src.buffer, b.purpose);
   const url = await storeImage(img.buffer, b.purpose, src.name);
-  res
-    .status(201)
-    .json({
-      url,
-      width: img.width,
-      height: img.height,
-      bytes: img.buffer.length,
-      originalBytes: img.originalBytes,
-    });
+  res.status(201).json({
+    url,
+    width: img.width,
+    height: img.height,
+    bytes: img.buffer.length,
+    originalBytes: img.originalBytes,
+  });
 });
 
 /** Supprime un fichier du stockage à partir de son URL publique (sans erreur s’il n’existe plus). */

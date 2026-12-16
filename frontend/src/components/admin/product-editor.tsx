@@ -39,6 +39,7 @@ export interface Product {
   is_new: boolean;
   is_featured: boolean;
   warranty: string | null;
+  compatible_with?: string[];
   seo_title: string | null;
   seo_description: string | null;
   images: { id: string; url: string; alt: string | null; position: number }[];
@@ -124,6 +125,7 @@ export function ProductEditor({ product }: { product?: Product }) {
     short_description: product?.short_description ?? '',
     description: product?.description ?? '',
     warranty: product?.warranty ?? '1 an',
+    compatible_with: (product?.compatible_with ?? []).join(', '),
     has_5g: product?.has_5g ?? false,
     is_new: product?.is_new ?? false,
     is_featured: product?.is_featured ?? false,
@@ -243,6 +245,14 @@ export function ProductEditor({ product }: { product?: Product }) {
       short_description: info.short_description.trim() || null,
       description: info.description.trim() || null,
       warranty: info.warranty.trim() || null,
+      compatible_with: [
+        ...new Set(
+          info.compatible_with
+            .split(/[,|\n]/)
+            .map((s) => s.trim())
+            .filter((s) => s.length >= 2),
+        ),
+      ],
       has_5g: info.has_5g,
       is_new: info.is_new,
       is_featured: info.is_featured,
@@ -740,6 +750,15 @@ export function ProductEditor({ product }: { product?: Product }) {
                 placeholder="Ex. 1 an"
               />
             </div>
+            <TextInput
+              id="p-compat"
+              className="mt-4"
+              label="Compatible avec (accessoires)"
+              hint="Modèles séparés par des virgules. L’accessoire s’affiche sur la fiche de ces téléphones et dans le panier."
+              placeholder="Ex. Galaxy A56, Galaxy A36"
+              value={info.compatible_with}
+              onChange={(e) => setI('compatible_with', e.target.value)}
+            />
           </Card>
 
           <Card title="Référencement (Google)">
