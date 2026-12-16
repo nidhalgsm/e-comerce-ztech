@@ -36,27 +36,24 @@ export default async function HomePage() {
       {home.categories.length > 0 && (
         <section className="flex flex-col gap-6">
           <SectionTitle title={t('Nos catégories')} />
-          <div className="grid grid-cols-3 gap-3 sm:gap-5 lg:grid-cols-6">
+          <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-7">
             {home.categories.map((c) => (
               <Link
                 key={c.id}
                 href={`/categorie/${c.slug}`}
-                className="group flex flex-col items-center gap-3 text-center"
+                className="group bg-ink hover:bg-ink-dark hover:ring-brand flex h-[104px] flex-col items-center justify-center gap-2.5 rounded-xl px-2 text-center text-white transition hover:ring-2 sm:h-[112px]"
               >
-                <span className="relative grid aspect-square w-full place-items-center overflow-hidden rounded-[14px] bg-[#f4f4f5]">
-                  {c.image_url ? (
-                    <Image
-                      src={c.image_url}
-                      alt=""
-                      fill
-                      sizes="(max-width: 1024px) 33vw, 190px"
-                      className="object-cover transition-transform group-hover:scale-105"
-                    />
-                  ) : (
-                    <CategoryIcon name={c.icon} className="size-10 text-[#a1a1aa]" />
-                  )}
-                </span>
-                <span className="text-[13px] font-semibold sm:text-[15px]">{c.name}</span>
+                {c.image_url ? (
+                  <span className="relative size-10">
+                    <Image src={c.image_url} alt="" fill sizes="40px" className="object-contain" />
+                  </span>
+                ) : (
+                  <CategoryIcon
+                    name={c.icon}
+                    className="text-brand size-8 transition-transform group-hover:scale-110"
+                  />
+                )}
+                <span className="text-[12px] leading-tight font-semibold sm:text-[13px]">{c.name}</span>
               </Link>
             ))}
           </div>
