@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: t('Toutes les marques de smartphones et d’accessoires chez Z.TECH.'),
   };
 }
-export const revalidate = 300;
+export const dynamic = 'force-dynamic';
 
 export default async function BrandsPage() {
   const t = await getT();

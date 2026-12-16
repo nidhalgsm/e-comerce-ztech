@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
     ],
   },
   poweredByHeader: false,
+  // Navigation dans le site : les pages sont toujours redemandées au serveur (données à jour)
+  experimental: { staleTimes: { dynamic: 0, static: 0 } },
 };
 
 export default nextConfig;

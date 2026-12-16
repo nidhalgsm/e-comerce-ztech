@@ -11,6 +11,7 @@ import { AuthProvider } from '@/components/auth/auth-provider';
 import { SiteChrome } from '@/components/layout/site-chrome';
 import { Suspense } from 'react';
 import { Analytics } from '@/components/layout/analytics';
+import { FreshData } from '@/components/layout/fresh-data';
 import { LangProvider, T } from '@/lib/i18n/client';
 import { getLang } from '@/lib/i18n/server';
 
@@ -38,7 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="flex min-h-dvh flex-col bg-white font-sans antialiased">
         <a
           href="#contenu"
-          className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:start-2 focus:z-[100] focus:rounded-lg focus:bg-white focus:p-3"
+          className="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-[100] focus:rounded-lg focus:bg-white focus:p-3"
         >
           <T>Aller au contenu</T>
         </a>
@@ -55,6 +56,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </LangProvider>
         <Suspense>
           <Analytics />
+          <FreshData />
         </Suspense>
       </body>
     </html>

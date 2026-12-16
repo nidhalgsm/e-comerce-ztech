@@ -25,7 +25,7 @@ interface Page {
 
 async function load(slug: string) {
   try {
-    return await api<Page>(`/pages/${encodeURIComponent(slug)}`, { revalidate: 300 });
+    return await api<Page>(`/pages/${encodeURIComponent(slug)}`);
   } catch (e) {
     if (e instanceof ApiError && e.status === 404) notFound();
     throw e;

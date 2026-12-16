@@ -20,7 +20,11 @@ export function useQueryParams() {
       else next.delete(k);
     }
     if (resetPage) next.delete('page');
-    start(() => router.push(`${pathname}${next.size ? `?${next}` : ''}`, { scroll: false }));
+    const url = `${pathname}${next.size ? `?${next}` : ''}`;
+    // Même adresse (ex. filtre réappliqué) : on relit quand même les produits
+    start(() =>
+      next.toString() === params.toString() ? router.refresh() : router.push(url, { scroll: false }),
+    );
   };
 
   const toggleInList = (key: string, value: string) => {

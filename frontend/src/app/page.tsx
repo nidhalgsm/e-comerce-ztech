@@ -18,7 +18,7 @@ import { T } from '@/lib/i18n/client';
 import { getT } from '@/lib/i18n/server';
 import { CategoryIcon } from '@/components/layout/category-icon';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
   const t = await getT();

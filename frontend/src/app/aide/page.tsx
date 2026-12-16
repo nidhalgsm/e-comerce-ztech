@@ -23,7 +23,7 @@ const real = (v?: string | null) => (v && !v.startsWith('[') ? v : null);
 export default async function HelpPage() {
   const t = await getT();
   const [faq, settings] = await Promise.all([
-    api<{ id: string; question: string; answer: string }[]>('/faq', { revalidate: 300 }).catch(() => []),
+    api<{ id: string; question: string; answer: string }[]>('/faq').catch(() => []),
     getSettings().catch(() => null),
   ]);
   const s = settings?.store ?? {};
